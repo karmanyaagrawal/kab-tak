@@ -58,6 +58,7 @@ async function route() {
     else if (view === "cases") renderCases();
     else if (view === "privacy") renderPrivacy();
     else if (view === "impact") await renderImpact();
+    else if (view === "guide") await renderGuide();
     else renderNotFound();
   } catch (e) {
     main.replaceChildren(h("div", { class: "page" }, h("h1", { text: "Something went wrong" }), h("p", { text: e.message || String(e) }), h("a", { href: "#/", text: "Go to the start" })));
@@ -143,8 +144,10 @@ function renderForm(type, { values: initial, editing, linkedFrom, note } = {}) {
     };
     if (f.type === "checkbox") {
       return h("div", { class: "field check" },
-        h("input", { type: "checkbox", id, checked: Boolean(values[f.id]), onchange: (e) => onChange(e.target.checked) }),
-        h("label", { for: id, text: f.label }));
+        h("input", { type: "checkbox", id, checked: Boolean(values[f.id]), "aria-describedby": helpId, onchange: (e) => onChange(e.target.checked) }),
+        h("div", null,
+          h("label", { for: id, text: f.label }),
+          f.help ? h("p", { class: "help check-help", id: helpId, text: f.help }) : null));
     }
     let control;
     if (f.type === "select") {
@@ -293,7 +296,9 @@ function renderStatus({ type, values, saved, linkedFrom, offline }) {
         },
       }))));
   }
+  next.append(h("p", { class: "guide-link" }, h("a", { href: "#/guide", text: "What to do with your letter: sending it, free legal aid, court and police (English, हिन्दी, ಕನ್ನಡ)" })));
   page.append(next);
+  if (p.offices) page.append(officeFinder(p, values));
 
   // The ledger.
   page.append(h("h2", { class: "ledger-title", id: "ledger-h", text: "Your dates" }));
@@ -480,7 +485,8 @@ function openLetter(type, values, ev, letterId) {
         h("button", { class: "btn secondary", type: "button", text: "Copy text", onclick: async () => {
           const L = draw();
           try { await navigator.clipboard.writeText(letterToText(L)); toast("Letter copied"); } catch { toast("Your browser blocked copying. Download the PDF instead."); }
-        } }))));
+        } })),
+      h("p", { class: "guide-link" }, h("a", { href: "#/guide", onclick: () => close(), text: "Next: how to send it and what to do if it's ignored" }))));
   draw();
   dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); }, { once: true });
   dlg.showModal();
@@ -599,6 +605,78 @@ async function renderImpact() {
         h("span", { class: "bt-num", text: `${t.pastDeadline} of ${t.total} late` }));
     })),
     h("p", { class: "where", text: `Updated ${new Date(s.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Deadlines here ignore special cases (like the 48-hour RTI rule), so they're approximate.` }));
+}
+
+// ---------- Find the office near you ----------
+// Kab Tak? keeps no office directory of its own; it builds Google Maps and web searches for the offices each case needs.
+function officeFinder(p, values) {
+  let place = {};
+  try { place = JSON.parse(localStorage.getItem("kt.place") || "{}"); } catch { /* ignore */ }
+  const pin = h("input", { id: "of-pin", type: "text", inputmode: "numeric", maxlength: 6, autocomplete: "postal-code", placeholder: "e.g. 560054", value: place.pin || "" });
+  const state = h("select", { id: "of-state" },
+    h("option", { value: "", text: "Choose your state" }),
+    RULES.states.map((st) => h("option", { value: st, text: st, selected: place.state === st })));
+  const err = h("p", { class: "error", hidden: true });
+  const list = h("ul", { class: "office-list" });
+  const show = () => {
+    const pv = pin.value.trim();
+    if (!/^[1-9][0-9]{5}$/.test(pv)) { err.textContent = "Enter your 6-digit PIN code."; err.hidden = false; pin.focus(); return; }
+    if (!state.value) { err.textContent = "Choose your state."; err.hidden = false; state.focus(); return; }
+    err.hidden = true;
+    try { localStorage.setItem("kt.place", JSON.stringify({ pin: pv, state: state.value })); } catch { /* ignore */ }
+    const fill = (q) => q.replace("{authority}", values.authority || "").replace("{pin}", pv).replace("{state}", state.value).replace(/\s+/g, " ").trim();
+    list.replaceChildren(...p.offices.map((o) => {
+      const q = fill(o.query);
+      return h("li", null,
+        h("span", { class: "of-label", text: o.label }),
+        h("span", { class: "of-links" },
+          h("a", { href: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(q)}`, target: "_blank", rel: "noopener noreferrer", text: "Open in Maps" }),
+          h("a", { href: `https://www.google.com/search?q=${encodeURIComponent(`${q} official website`)}`, target: "_blank", rel: "noopener noreferrer", text: "Find official website" })));
+    }));
+  };
+  if (place.pin && place.state) setTimeout(show, 0);
+  return h("section", { class: "offices", "aria-labelledby": "of-h" },
+    h("h2", { id: "of-h", text: "Find the office near you" }),
+    h("p", { class: "where", text: "Enter your PIN code and state, and we'll open Google Maps and web search for the offices this case needs. Kab Tak? doesn't keep its own list of offices, so check the address on the office's official website. Your PIN code stays on this device until you tap a link." }),
+    h("div", { class: "of-form" },
+      h("div", { class: "field" }, h("label", { for: "of-pin", text: "PIN code" }), pin),
+      h("div", { class: "field" }, h("label", { for: "of-state", text: "State or UT" }), state),
+      h("button", { class: "btn secondary", type: "button", text: "Show offices", onclick: show })),
+    err,
+    list);
+}
+
+// ---------- Guide: what to do with your letter ----------
+let GUIDE;
+async function renderGuide() {
+  setTitle("What to do with your letter");
+  mark("guide");
+  if (!GUIDE) {
+    try { GUIDE = await (await fetch("data/guide.json")).json(); } catch { renderNotFound("The guide didn't load. Check your connection."); return; }
+  }
+  let lang = "en";
+  try { lang = localStorage.getItem("kt.lang") || "en"; } catch { /* ignore */ }
+  if (!GUIDE.content[lang]) lang = "en";
+  const body = h("div", { class: "guide-body" });
+  const tabs = h("div", { class: "lang-tabs", role: "group", "aria-label": "Language" });
+  const draw = () => {
+    const c = GUIDE.content[lang];
+    tabs.replaceChildren(...GUIDE.languages.map((l) => h("button", {
+      type: "button", class: `lang-btn${l.code === lang ? " on" : ""}`, lang: l.code, "aria-pressed": l.code === lang ? "true" : "false", text: l.name,
+      onclick: () => { lang = l.code; try { localStorage.setItem("kt.lang", lang); } catch { /* ignore */ } draw(); },
+    })));
+    body.setAttribute("lang", lang);
+    body.replaceChildren(
+      h("h1", { class: "page-title", text: c.title }),
+      h("p", { class: "lede-small", text: c.intro }),
+      c.note ? h("p", { class: "where", text: c.note }) : null,
+      ...c.sections.map((sec) => h("section", { class: "guide-sec" }, h("h2", { text: sec.heading }), h("ul", null, sec.items.map((it) => h("li", { text: it }))))),
+      h("div", { class: "helpline" },
+        h("a", { class: "btn", href: "tel:15100", text: "Call 15100 (free legal aid)" }),
+        h("a", { class: "btn secondary", href: "https://pgportal.gov.in/", target: "_blank", rel: "noopener noreferrer", text: "Open CPGRAMS" })));
+  };
+  draw();
+  main.append(h("div", { class: "page prose guide" }, tabs, body));
 }
 
 function renderNotFound(msg) {

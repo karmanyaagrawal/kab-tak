@@ -10,7 +10,9 @@ Indians wait on RTI replies, disability certificates and scholarship payments th
 
 It is a rules engine, not a chatbot: deadlines are law, so the answer must be exact and explainable, and it costs nothing to run.
 
-Built for Techfest 2026–27 **Campus to Cloud** (AWS × IIT Bombay).
+Built for Techfest 2026–27 **Campus to Cloud** (AWS × IIT Bombay). Team: **Team Kab Tak** (Team ID **TM-5C0184F01AD**, Competition ID **AWS-EB82807EDC7A**).
+
+**Live:** https://main.d3hrc0cbkxujav.amplifyapp.com
 
 ## What it covers
 

@@ -1,0 +1,180 @@
+{
+  "languages": [
+    { "code": "en", "name": "English" },
+    { "code": "hi", "name": "हिन्दी" },
+    { "code": "kn", "name": "ಕನ್ನಡ" }
+  ],
+  "content": {
+    "en": {
+      "title": "What to do with your letter",
+      "intro": "Your PDF only works once the office receives it and you can prove when. Follow these steps in order.",
+      "note": "",
+      "sections": [
+        {
+          "heading": "1. Get it ready",
+          "items": [
+            "Print the letter and sign it. Fill anything still in [brackets] by hand.",
+            "Attach the copies listed under Enclosures, such as your application and its receipt.",
+            "Make one photocopy of everything for yourself."
+          ]
+        },
+        {
+          "heading": "2. Send it so you can prove it arrived",
+          "items": [
+            "Best: hand it in at the office and ask them to stamp your copy with the date and 'received'.",
+            "Or send it by Speed Post or Registered Post and keep the receipt. The tracking page shows the delivery date.",
+            "Many offices also accept RTI applications and appeals online. Check the office's website or rtionline.gov.in for central government offices.",
+            "For an RTI application, pay the fee the way that state allows (Rs 10 for central government offices). People below the poverty line don't pay, with proof."
+          ]
+        },
+        {
+          "heading": "3. Start the next clock",
+          "items": [
+            "Open your case in Kab Tak? and update it, or tap 'Track the deadline too' to add the new step with the date the office received it.",
+            "Add the new deadline to your calendar.",
+            "Keep the stamped copy, postal receipt and any reply together in one folder or as photos on your phone."
+          ]
+        },
+        {
+          "heading": "4. If you're still stuck",
+          "items": [
+            "File a grievance on CPGRAMS (pgportal.gov.in), the government's free online grievance portal for central and state departments. You get a number to track it.",
+            "Call 15100, the free legal aid helpline of the National Legal Services Authority (NALSA). Students, women, people with disabilities, SC/ST applicants and people on low incomes are among those who can get a free lawyer.",
+            "Visit your District Legal Services Authority at the district court. Use 'Find the office near you' on your case page."
+          ]
+        },
+        {
+          "heading": "5. Court, police or FIR: when they fit",
+          "items": [
+            "An FIR is for crimes. A delayed application is not a crime, so the police can't speed it up.",
+            "If someone asks you for a bribe to clear your file, that is a crime. Report it to the state Anti-Corruption Bureau or Lokayukta, or for central government offices to the CBI or Central Vigilance Commission.",
+            "For RTI, the Information Commission's decision is the final step under the Act. Going to court is rarely needed.",
+            "If a government office keeps ignoring a legal duty, a High Court can order it to act (a writ petition). Do this only with a lawyer; legal aid (15100) can help you decide."
+          ]
+        },
+        {
+          "heading": "6. Stay safe",
+          "items": [
+            "Never pay agents who promise to 'speed up' your file.",
+            "Don't share your Aadhaar, bank details or OTPs with anyone who calls about your application.",
+            "Kab Tak? gives guidance, not legal advice. When in doubt, call 15100."
+          ]
+        }
+      ]
+    },
+    "hi": {
+      "title": "अपने पत्र के साथ क्या करें",
+      "intro": "आपका PDF तभी काम करता है जब दफ़्तर उसे प्राप्त कर ले और आप साबित कर सकें कि कब मिला। ये कदम क्रम से अपनाएँ।",
+      "note": "यह अनुवाद Kab Tak? टीम ने किया है। किसी भी अंतर की स्थिति में अंग्रेज़ी संस्करण मान्य होगा।",
+      "sections": [
+        {
+          "heading": "1. पत्र तैयार करें",
+          "items": [
+            "पत्र प्रिंट करें और उस पर हस्ताक्षर करें। [कोष्ठक] में बची जानकारी हाथ से भरें।",
+            "Enclosures में लिखे दस्तावेज़ों की प्रतियाँ लगाएँ, जैसे आपका आवेदन और उसकी रसीद।",
+            "सभी काग़ज़ों की एक फोटोकॉपी अपने पास रखें।"
+          ]
+        },
+        {
+          "heading": "2. ऐसे भेजें कि पहुँचने का सबूत रहे",
+          "items": [
+            "सबसे अच्छा: दफ़्तर में ख़ुद जमा करें और अपनी प्रति पर तारीख़ के साथ 'प्राप्त' की मुहर लगवाएँ।",
+            "या स्पीड पोस्ट या रजिस्टर्ड पोस्ट से भेजें और रसीद संभालकर रखें। ट्रैकिंग पेज पर डिलीवरी की तारीख़ दिखती है।",
+            "कई दफ़्तर RTI आवेदन और अपील ऑनलाइन भी लेते हैं। दफ़्तर की वेबसाइट देखें, या केंद्र सरकार के दफ़्तरों के लिए rtionline.gov.in देखें।",
+            "RTI आवेदन के लिए शुल्क उस राज्य के नियम के अनुसार दें (केंद्र सरकार के दफ़्तरों के लिए ₹10)। गरीबी रेखा से नीचे के लोगों को सबूत के साथ शुल्क नहीं देना होता।"
+          ]
+        },
+        {
+          "heading": "3. अगली समय-सीमा शुरू करें",
+          "items": [
+            "Kab Tak? में अपना केस खोलकर अपडेट करें, या 'Track the deadline too' दबाकर नया कदम उस तारीख़ के साथ जोड़ें जिस दिन दफ़्तर को पत्र मिला।",
+            "नई समय-सीमा अपने कैलेंडर में जोड़ें।",
+            "मुहर लगी प्रति, डाक रसीद और कोई भी जवाब एक फ़ोल्डर में या फ़ोन में फ़ोटो के रूप में साथ रखें।"
+          ]
+        },
+        {
+          "heading": "4. अगर फिर भी काम न हो",
+          "items": [
+            "CPGRAMS (pgportal.gov.in) पर शिकायत दर्ज करें। यह केंद्र और राज्य विभागों के लिए सरकार का मुफ़्त ऑनलाइन शिकायत पोर्टल है। आपको ट्रैक करने के लिए एक नंबर मिलता है।",
+            "15100 पर कॉल करें। यह राष्ट्रीय विधिक सेवा प्राधिकरण (NALSA) की मुफ़्त कानूनी सहायता हेल्पलाइन है। विद्यार्थी, महिलाएँ, दिव्यांगजन, SC/ST आवेदक और कम आय वाले लोग मुफ़्त वकील पा सकते हैं।",
+            "ज़िला अदालत में ज़िला विधिक सेवा प्राधिकरण (DLSA) जाएँ। अपने केस पेज पर 'Find the office near you' का उपयोग करें।"
+          ]
+        },
+        {
+          "heading": "5. अदालत, पुलिस या FIR: कब सही है",
+          "items": [
+            "FIR अपराध के लिए होती है। आवेदन में देरी अपराध नहीं है, इसलिए पुलिस उसे तेज़ नहीं करा सकती।",
+            "अगर कोई आपकी फ़ाइल आगे बढ़ाने के लिए रिश्वत माँगे, तो यह अपराध है। राज्य के भ्रष्टाचार निरोधक ब्यूरो या लोकायुक्त को, और केंद्र सरकार के दफ़्तरों के लिए CBI या केंद्रीय सतर्कता आयोग को शिकायत करें।",
+            "RTI में सूचना आयोग का फ़ैसला कानून के तहत आख़िरी कदम है। अदालत जाने की ज़रूरत शायद ही पड़ती है।",
+            "अगर कोई सरकारी दफ़्तर लगातार अपना कानूनी कर्तव्य नहीं निभाता, तो हाई कोर्ट उसे काम करने का आदेश दे सकता है (रिट याचिका)। यह केवल वकील के साथ करें; 15100 पर कानूनी सहायता आपको तय करने में मदद कर सकती है।"
+          ]
+        },
+        {
+          "heading": "6. सुरक्षित रहें",
+          "items": [
+            "फ़ाइल 'जल्दी करवाने' का वादा करने वाले दलालों को कभी पैसे न दें।",
+            "आवेदन के बारे में फ़ोन करने वाले किसी को भी अपना आधार, बैंक विवरण या OTP न बताएँ।",
+            "Kab Tak? मार्गदर्शन देता है, कानूनी सलाह नहीं। संदेह हो तो 15100 पर कॉल करें।"
+          ]
+        }
+      ]
+    },
+    "kn": {
+      "title": "ನಿಮ್ಮ ಪತ್ರದೊಂದಿಗೆ ಏನು ಮಾಡಬೇಕು",
+      "intro": "ಕಚೇರಿಗೆ ಪತ್ರ ತಲುಪಿದಾಗ ಮತ್ತು ಅದು ಯಾವಾಗ ತಲುಪಿತು ಎಂದು ನೀವು ಸಾಬೀತುಪಡಿಸಿದಾಗ ಮಾತ್ರ ನಿಮ್ಮ PDF ಉಪಯೋಗಕ್ಕೆ ಬರುತ್ತದೆ. ಈ ಹಂತಗಳನ್ನು ಕ್ರಮವಾಗಿ ಅನುಸರಿಸಿ.",
+      "note": "ಈ ಅನುವಾದವನ್ನು Kab Tak? ತಂಡ ಮಾಡಿದೆ. ಯಾವುದೇ ವ್ಯತ್ಯಾಸವಿದ್ದಲ್ಲಿ ಇಂಗ್ಲಿಷ್ ಆವೃತ್ತಿಯೇ ಅಂತಿಮ.",
+      "sections": [
+        {
+          "heading": "1. ಪತ್ರ ಸಿದ್ಧಪಡಿಸಿ",
+          "items": [
+            "ಪತ್ರವನ್ನು ಮುದ್ರಿಸಿ ಸಹಿ ಮಾಡಿ. [ಆವರಣ]ದಲ್ಲಿ ಉಳಿದಿರುವುದನ್ನು ಕೈಯಲ್ಲಿ ತುಂಬಿ.",
+            "Enclosures ಅಡಿಯಲ್ಲಿ ಪಟ್ಟಿ ಮಾಡಿದ ದಾಖಲೆಗಳ ಪ್ರತಿಗಳನ್ನು ಲಗತ್ತಿಸಿ, ಉದಾಹರಣೆಗೆ ನಿಮ್ಮ ಅರ್ಜಿ ಮತ್ತು ಅದರ ರಸೀದಿ.",
+            "ಎಲ್ಲದರ ಒಂದು ಜೆರಾಕ್ಸ್ ಪ್ರತಿಯನ್ನು ನಿಮ್ಮ ಬಳಿ ಇಟ್ಟುಕೊಳ್ಳಿ."
+          ]
+        },
+        {
+          "heading": "2. ತಲುಪಿದ್ದಕ್ಕೆ ಪುರಾವೆ ಇರುವಂತೆ ಕಳುಹಿಸಿ",
+          "items": [
+            "ಉತ್ತಮ ಮಾರ್ಗ: ಕಚೇರಿಯಲ್ಲಿ ನೇರವಾಗಿ ಕೊಟ್ಟು, ನಿಮ್ಮ ಪ್ರತಿಯ ಮೇಲೆ ದಿನಾಂಕದೊಂದಿಗೆ 'ಸ್ವೀಕರಿಸಲಾಗಿದೆ' ಮುದ್ರೆ ಹಾಕಿಸಿಕೊಳ್ಳಿ.",
+            "ಅಥವಾ ಸ್ಪೀಡ್ ಪೋಸ್ಟ್ ಅಥವಾ ರಿಜಿಸ್ಟರ್ಡ್ ಪೋಸ್ಟ್ ಮೂಲಕ ಕಳುಹಿಸಿ ಮತ್ತು ರಸೀದಿಯನ್ನು ಜೋಪಾನವಾಗಿಡಿ. ಟ್ರ್ಯಾಕಿಂಗ್ ಪುಟದಲ್ಲಿ ತಲುಪಿದ ದಿನಾಂಕ ಕಾಣುತ್ತದೆ.",
+            "ಅನೇಕ ಕಚೇರಿಗಳು RTI ಅರ್ಜಿ ಮತ್ತು ಮೇಲ್ಮನವಿಗಳನ್ನು ಆನ್‌ಲೈನ್‌ನಲ್ಲೂ ಸ್ವೀಕರಿಸುತ್ತವೆ. ಕಚೇರಿಯ ವೆಬ್‌ಸೈಟ್ ನೋಡಿ, ಅಥವಾ ಕೇಂದ್ರ ಸರ್ಕಾರದ ಕಚೇರಿಗಳಿಗೆ rtionline.gov.in ನೋಡಿ.",
+            "RTI ಅರ್ಜಿಗೆ ಆ ರಾಜ್ಯದ ನಿಯಮದಂತೆ ಶುಲ್ಕ ಪಾವತಿಸಿ (ಕೇಂದ್ರ ಸರ್ಕಾರದ ಕಚೇರಿಗಳಿಗೆ ₹10). ಬಡತನ ರೇಖೆಗಿಂತ ಕೆಳಗಿನವರು ಪುರಾವೆ ತೋರಿಸಿದರೆ ಶುಲ್ಕ ಇಲ್ಲ."
+          ]
+        },
+        {
+          "heading": "3. ಮುಂದಿನ ಗಡುವನ್ನು ಆರಂಭಿಸಿ",
+          "items": [
+            "Kab Tak? ನಲ್ಲಿ ನಿಮ್ಮ ಪ್ರಕರಣ ತೆರೆದು ಅಪ್‌ಡೇಟ್ ಮಾಡಿ, ಅಥವಾ 'Track the deadline too' ಒತ್ತಿ, ಕಚೇರಿಗೆ ಪತ್ರ ತಲುಪಿದ ದಿನಾಂಕದೊಂದಿಗೆ ಹೊಸ ಹಂತ ಸೇರಿಸಿ.",
+            "ಹೊಸ ಗಡುವನ್ನು ನಿಮ್ಮ ಕ್ಯಾಲೆಂಡರ್‌ಗೆ ಸೇರಿಸಿ.",
+            "ಮುದ್ರೆ ಹಾಕಿದ ಪ್ರತಿ, ಅಂಚೆ ರಸೀದಿ ಮತ್ತು ಯಾವುದೇ ಉತ್ತರವನ್ನು ಒಂದೇ ಫೋಲ್ಡರ್‌ನಲ್ಲಿ ಅಥವಾ ಫೋನ್‌ನಲ್ಲಿ ಫೋಟೋಗಳಾಗಿ ಇಟ್ಟುಕೊಳ್ಳಿ."
+          ]
+        },
+        {
+          "heading": "4. ಆದರೂ ಕೆಲಸ ಆಗದಿದ್ದರೆ",
+          "items": [
+            "CPGRAMS (pgportal.gov.in) ನಲ್ಲಿ ದೂರು ದಾಖಲಿಸಿ. ಇದು ಕೇಂದ್ರ ಮತ್ತು ರಾಜ್ಯ ಇಲಾಖೆಗಳಿಗಾಗಿ ಸರ್ಕಾರದ ಉಚಿತ ಆನ್‌ಲೈನ್ ದೂರು ಪೋರ್ಟಲ್. ಟ್ರ್ಯಾಕ್ ಮಾಡಲು ನಿಮಗೆ ಒಂದು ಸಂಖ್ಯೆ ಸಿಗುತ್ತದೆ.",
+            "15100 ಗೆ ಕರೆ ಮಾಡಿ. ಇದು ರಾಷ್ಟ್ರೀಯ ಕಾನೂನು ಸೇವೆಗಳ ಪ್ರಾಧಿಕಾರದ (NALSA) ಉಚಿತ ಕಾನೂನು ನೆರವು ಸಹಾಯವಾಣಿ. ವಿದ್ಯಾರ್ಥಿಗಳು, ಮಹಿಳೆಯರು, ಅಂಗವಿಕಲರು, SC/ST ಅರ್ಜಿದಾರರು ಮತ್ತು ಕಡಿಮೆ ಆದಾಯದವರು ಉಚಿತ ವಕೀಲರನ್ನು ಪಡೆಯಬಹುದು.",
+            "ಜಿಲ್ಲಾ ನ್ಯಾಯಾಲಯದಲ್ಲಿರುವ ಜಿಲ್ಲಾ ಕಾನೂನು ಸೇವೆಗಳ ಪ್ರಾಧಿಕಾರಕ್ಕೆ (DLSA) ಭೇಟಿ ನೀಡಿ. ನಿಮ್ಮ ಪ್ರಕರಣದ ಪುಟದಲ್ಲಿ 'Find the office near you' ಬಳಸಿ."
+          ]
+        },
+        {
+          "heading": "5. ನ್ಯಾಯಾಲಯ, ಪೊಲೀಸ್ ಅಥವಾ FIR: ಯಾವಾಗ ಸರಿ",
+          "items": [
+            "FIR ಅಪರಾಧಗಳಿಗೆ ಮಾತ್ರ. ಅರ್ಜಿ ತಡವಾಗುವುದು ಅಪರಾಧವಲ್ಲ, ಆದ್ದರಿಂದ ಪೊಲೀಸರು ಅದನ್ನು ವೇಗಗೊಳಿಸಲು ಸಾಧ್ಯವಿಲ್ಲ.",
+            "ನಿಮ್ಮ ಕಡತ ಮುಂದೆ ಕಳುಹಿಸಲು ಯಾರಾದರೂ ಲಂಚ ಕೇಳಿದರೆ ಅದು ಅಪರಾಧ. ರಾಜ್ಯದ ಭ್ರಷ್ಟಾಚಾರ ನಿಗ್ರಹ ದಳ ಅಥವಾ ಲೋಕಾಯುಕ್ತಕ್ಕೆ, ಕೇಂದ್ರ ಸರ್ಕಾರದ ಕಚೇರಿಗಳಾದರೆ CBI ಅಥವಾ ಕೇಂದ್ರ ಜಾಗೃತ ಆಯೋಗಕ್ಕೆ ದೂರು ನೀಡಿ.",
+            "RTI ಯಲ್ಲಿ ಮಾಹಿತಿ ಆಯೋಗದ ತೀರ್ಮಾನವೇ ಕಾಯ್ದೆಯಡಿ ಕೊನೆಯ ಹಂತ. ನ್ಯಾಯಾಲಯಕ್ಕೆ ಹೋಗುವ ಅಗತ್ಯ ಅಪರೂಪ.",
+            "ಸರ್ಕಾರಿ ಕಚೇರಿಯೊಂದು ತನ್ನ ಕಾನೂನು ಕರ್ತವ್ಯವನ್ನು ನಿರಂತರವಾಗಿ ನಿರ್ಲಕ್ಷಿಸಿದರೆ, ಹೈಕೋರ್ಟ್ ಅದಕ್ಕೆ ಕೆಲಸ ಮಾಡುವಂತೆ ಆದೇಶಿಸಬಹುದು (ರಿಟ್ ಅರ್ಜಿ). ಇದನ್ನು ವಕೀಲರ ಜೊತೆ ಮಾತ್ರ ಮಾಡಿ; 15100 ಕಾನೂನು ನೆರವು ನಿರ್ಧರಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ."
+          ]
+        },
+        {
+          "heading": "6. ಸುರಕ್ಷಿತವಾಗಿರಿ",
+          "items": [
+            "ಕಡತವನ್ನು 'ಬೇಗ ಮಾಡಿಸುತ್ತೇವೆ' ಎನ್ನುವ ಏಜೆಂಟರಿಗೆ ಎಂದಿಗೂ ಹಣ ಕೊಡಬೇಡಿ.",
+            "ನಿಮ್ಮ ಅರ್ಜಿಯ ಬಗ್ಗೆ ಕರೆ ಮಾಡುವ ಯಾರಿಗೂ ಆಧಾರ್, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ OTP ಹೇಳಬೇಡಿ.",
+            "Kab Tak? ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ, ಕಾನೂನು ಸಲಹೆ ಅಲ್ಲ. ಸಂದೇಹವಿದ್ದರೆ 15100 ಗೆ ಕರೆ ಮಾಡಿ."
+          ]
+        }
+      ]
+    }
+  }
+}

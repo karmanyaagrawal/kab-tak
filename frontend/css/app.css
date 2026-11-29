@@ -296,3 +296,32 @@ form.case-form { margin-top: 1.75rem; display: grid; gap: 1.35rem; }
 .tl-mark.tl-window .tl-label, .tl-mark.tl-followup .tl-label { bottom: auto; top: 22px; }
 .tl-mark.edge-r .tl-label { left: auto; right: 0; transform: none; }
 .tl-mark.edge-l .tl-label { left: 0; transform: none; }
+
+/* ---------- Office finder ---------- */
+.check-help { margin: 0.25rem 0 0; }
+.guide-link { margin: 1rem 0 0; font-size: 0.95rem; }
+.offices { border: 1px solid var(--rule); background: var(--sheet); border-radius: var(--radius); padding: 1.1rem 1.25rem; margin-bottom: 2.25rem; }
+.offices h2 { font-size: 1.1rem; margin-bottom: 0.4rem; }
+.of-form { display: grid; grid-template-columns: 9rem 1fr auto; gap: 0.75rem; align-items: end; margin-top: 0.75rem; }
+.of-form .field { margin: 0; }
+@media (max-width: 30rem) { .of-form { grid-template-columns: 1fr; } }
+.office-list { list-style: none; padding: 0; margin: 1rem 0 0; }
+.office-list li { padding: 0.75rem 0; border-top: 1px solid var(--rule-soft); }
+.of-label { display: block; font-weight: 500; }
+.of-links { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; margin-top: 0.3rem; font-size: 0.93rem; }
+
+/* ---------- Guide ---------- */
+.lang-tabs { display: flex; gap: 0.5rem; margin-bottom: 1.5rem; }
+.lang-btn { border: 1.5px solid var(--rule); background: var(--sheet); border-radius: 999px; padding: 0.4rem 0.95rem; cursor: pointer; font-weight: 500; }
+.lang-btn.on { border-color: var(--violet); background: var(--violet-wash); color: var(--violet); }
+.guide-sec h2 { font-size: 1.12rem; margin: 1.75rem 0 0.5rem; }
+.guide-sec li { margin-bottom: 0.55rem; }
+.guide-body:lang(hi), .guide-body:lang(kn) { font-family: "Plex", "Noto Sans Devanagari", "Noto Sans Kannada", "Nirmala UI", "Kohinoor Devanagari", system-ui, sans-serif; line-height: 1.7; }
+.helpline { display: flex; flex-wrap: wrap; gap: 0.75rem; margin: 2rem 0 0.5rem; }
+@media (max-width: 30rem) { .masthead nav { gap: 0.8rem; font-size: 0.9rem; } }
+.wordmark, .masthead nav a { white-space: nowrap; }
+@media (max-width: 30rem) {
+  .masthead { padding-left: 0.85rem; padding-right: 0.85rem; gap: 0.5rem; }
+  .wordmark { font-size: 1.05rem; padding: 0 0.35rem; }
+  .masthead nav { gap: 0.7rem; font-size: 0.86rem; }
+}
