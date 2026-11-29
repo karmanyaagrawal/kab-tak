@@ -1,3 +1,4 @@
+import { LANGS, getLang, setLang, t } from "./i18n.js";
 import { h, toast, download } from "./dom.js";
 import {
   evaluate, validate, isVisible, formatDate, todayISO, parseDate, addDays, toISO,
@@ -70,43 +71,64 @@ function setTitle(t) { document.title = t ? `${t} – Kab Tak?` : "Kab Tak? – 
 function mark(nav) { const a = document.querySelector(`.masthead nav a[href="#/${nav}"]`); if (a) a.setAttribute("aria-current", "page"); }
 
 // ---------- Home ----------
-const RULE_HINT = {
-  rti_reply: "30 days to reply under the RTI Act",
-  rti_first_appeal: "30 days to decide, then 90 days to appeal again",
-  udid: "3 months under the disability rules",
-  scholarship: "No legal deadline, so we use a 60-day check-in",
-};
-
 function renderHome() {
   setTitle("");
   const order = ["scholarship", "rti_reply", "udid", "rti_first_appeal"];
-  main.append(h("div", { class: "page" },
+  const pick = t("pick"), how = t("how"), samples = t("samples"), note = t("englishNote");
+  main.append(h("div", { class: "page", lang: getLang() },
     h("section", { class: "hero" },
-      h("h1", { text: "Your application says pending. Until when?" }),
-      h("p", { class: "lede", text: "Kab Tak? works out the deadline the law sets for your application, tells you whether it has passed, and writes the letter that escalates it. No sign-up." }),
+      h("h1", { text: t("heroTitle") }),
+      h("p", { class: "lede", text: t("heroLede") }),
     ),
-    h("h2", { class: "section-title", id: "pick-title", text: "What are you waiting for?" }),
+    h("aside", { class: "problem-card", "aria-labelledby": "problem-title" },
+      h("h2", { id: "problem-title", text: t("problemTitle") }),
+      h("p", { text: t("problemText") }),
+      h("p", { class: "problem-actions" },
+        h("a", { class: "btn", href: "#/guide", text: t("problemBtn") }),
+        h("a", { class: "btn secondary", href: "tel:15100", text: "15100" }))),
+    h("h2", { class: "section-title", id: "pick-title", text: t("pickTitle") }),
+    note ? h("p", { class: "where", text: note }) : null,
     h("ul", { class: "pick", "aria-labelledby": "pick-title" },
-      order.map((t) => h("li", null, h("a", { href: `#/new/${t}` },
-        h("span", { class: "pick-title", text: RULES.processes[t].pick }),
-        h("span", { class: "pick-rule", text: RULE_HINT[t] }),
-        h("span", { class: "pick-go", text: "Check" }),
+      order.map((k) => h("li", null, h("a", { href: `#/new/${k}` },
+        h("span", { class: "pick-title", text: pick[k][0] }),
+        h("span", { class: "pick-rule", text: pick[k][1] }),
+        h("span", { class: "pick-go", text: t("check") }),
       ))),
     ),
-    h("h2", { class: "section-title", text: "How it works" }),
-    h("ol", { class: "steps" },
-      h("li", null, h("span", null, h("strong", { text: "Tell us 3 or 4 dates. " }), "When you applied and whether you've had a reply.")),
-      h("li", null, h("span", null, h("strong", { text: "See where you stand. " }), "Today against the legal deadline, with the section of the law it comes from.")),
-      h("li", null, h("span", null, h("strong", { text: "Send the next letter. " }), "An appeal, reminder or RTI, filled in and ready to print or email.")),
-    ),
-    h("h2", { class: "section-title", text: "Just looking?" }),
+    h("h2", { class: "section-title", text: t("howTitle") }),
+    h("ol", { class: "steps" }, how.map(([b, rest]) => h("li", null, h("span", null, h("strong", { text: b }), rest)))),
+    h("h2", { class: "section-title", text: t("lookTitle") }),
     h("p", { class: "samples" },
-      h("a", { href: "#/sample/scholarship", text: "Try a stuck scholarship" }),
-      h("a", { href: "#/sample/rti_reply", text: "Try an unanswered RTI" }),
-      h("a", { href: "#/sample/udid", text: "Try a delayed UDID card" }),
+      h("a", { href: "#/sample/scholarship", text: samples[0] }),
+      h("a", { href: "#/sample/rti_reply", text: samples[1] }),
+      h("a", { href: "#/sample/udid", text: samples[2] }),
     ),
     installBlock(),
   ));
+}
+
+// ---------- Language bar (every page) ----------
+function applyChrome() {
+  const lang = getLang();
+  document.documentElement.lang = lang === "en" ? "en-IN" : `${lang}-IN`;
+  const labels = { cases: "navCases", impact: "navImpact", guide: "navGuide", privacy: "navPrivacy" };
+  document.querySelectorAll(".masthead nav a").forEach((a) => {
+    const k = labels[a.getAttribute("href").replace("#/", "")];
+    if (k) a.textContent = t(k);
+  });
+  const foot = document.querySelector(".colophon .disclaimer");
+  if (foot) foot.textContent = t("footer");
+  const off = document.querySelector(".offline-bar");
+  if (off) off.textContent = t("offline");
+  const bar = document.querySelector(".lang-bar");
+  if (bar) {
+    bar.setAttribute("aria-label", t("langLabel"));
+    bar.replaceChildren(...LANGS.map((l) => h("button", {
+      type: "button", class: `lang-btn${l.code === lang ? " on" : ""}`, lang: l.code,
+      "aria-pressed": l.code === lang ? "true" : "false", text: l.name,
+      onclick: () => { setLang(l.code); applyChrome(); route(); },
+    })));
+  }
 }
 
 // ---------- Form ----------
@@ -654,8 +676,7 @@ async function renderGuide() {
   if (!GUIDE) {
     try { GUIDE = await (await fetch("data/guide.json")).json(); } catch { renderNotFound("The guide didn't load. Check your connection."); return; }
   }
-  let lang = "en";
-  try { lang = localStorage.getItem("kt.lang") || "en"; } catch { /* ignore */ }
+  let lang = getLang();
   if (!GUIDE.content[lang]) lang = "en";
   const body = h("div", { class: "guide-body" });
   const tabs = h("div", { class: "lang-tabs", role: "group", "aria-label": "Language" });
@@ -663,7 +684,7 @@ async function renderGuide() {
     const c = GUIDE.content[lang];
     tabs.replaceChildren(...GUIDE.languages.map((l) => h("button", {
       type: "button", class: `lang-btn${l.code === lang ? " on" : ""}`, lang: l.code, "aria-pressed": l.code === lang ? "true" : "false", text: l.name,
-      onclick: () => { lang = l.code; try { localStorage.setItem("kt.lang", lang); } catch { /* ignore */ } draw(); },
+      onclick: () => { lang = l.code; setLang(lang); applyChrome(); draw(); },
     })));
     body.setAttribute("lang", lang);
     body.replaceChildren(
@@ -676,7 +697,7 @@ async function renderGuide() {
         h("a", { class: "btn secondary", href: "https://pgportal.gov.in/", target: "_blank", rel: "noopener noreferrer", text: "Open CPGRAMS" })));
   };
   draw();
-  main.append(h("div", { class: "page prose guide" }, tabs, body));
+  main.append(h("div", { class: "page prose guide" }, body));
 }
 
 function renderNotFound(msg) {
@@ -699,6 +720,7 @@ async function start() {
     return;
   }
   window.addEventListener("hashchange", route);
+  applyChrome();
   route();
   setupOffline();
 }

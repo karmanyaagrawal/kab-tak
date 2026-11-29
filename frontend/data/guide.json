@@ -1,8 +1,17 @@
 {
   "languages": [
-    { "code": "en", "name": "English" },
-    { "code": "hi", "name": "हिन्दी" },
-    { "code": "kn", "name": "ಕನ್ನಡ" }
+    {
+      "code": "en",
+      "name": "English"
+    },
+    {
+      "code": "hi",
+      "name": "हिन्दी"
+    },
+    {
+      "code": "kn",
+      "name": "ಕನ್ನಡ"
+    }
   ],
   "content": {
     "en": {
@@ -58,6 +67,16 @@
             "Never pay agents who promise to 'speed up' your file.",
             "Don't share your Aadhaar, bank details or OTPs with anyone who calls about your application.",
             "Kab Tak? gives guidance, not legal advice. When in doubt, call 15100."
+          ]
+        },
+        {
+          "heading": "7. If the app itself has a problem",
+          "items": [
+            "Page blank or old? Check your internet and refresh. If you installed the app, close it fully and open it again.",
+            "Your saved cases live on this phone. Clearing browser data or using private mode deletes them, so keep the private link from \"Your private link\" (send it to yourself on WhatsApp).",
+            "Lost the private link? We can't recover it, because we never know who you are. Enter the dates again; it takes a minute.",
+            "PDF won't download? Use \"Copy text\" and paste it into any document or email, or print the page.",
+            "Think a deadline is wrong? Check the section of the law shown beside it, and tell us at github.com/karmanyaagrawal/kab-tak/issues so we can fix it for everyone."
           ]
         }
       ]
@@ -116,6 +135,16 @@
             "आवेदन के बारे में फ़ोन करने वाले किसी को भी अपना आधार, बैंक विवरण या OTP न बताएँ।",
             "Kab Tak? मार्गदर्शन देता है, कानूनी सलाह नहीं। संदेह हो तो 15100 पर कॉल करें।"
           ]
+        },
+        {
+          "heading": "7. अगर ऐप में ही कोई दिक्कत हो",
+          "items": [
+            "पेज खाली या पुराना दिख रहा है? इंटरनेट जाँचें और रिफ़्रेश करें। अगर ऐप इंस्टॉल किया है, तो उसे पूरी तरह बंद करके फिर खोलें।",
+            "आपके सेव किए केस इसी फ़ोन में रहते हैं। ब्राउज़र डेटा मिटाने या प्राइवेट मोड से वे हट जाते हैं, इसलिए \"Your private link\" वाला निजी लिंक संभालकर रखें (WhatsApp पर ख़ुद को भेज दें)।",
+            "निजी लिंक खो गया? हम उसे वापस नहीं ला सकते, क्योंकि हम नहीं जानते कि आप कौन हैं। तारीखें फिर से भरें; एक मिनट लगेगा।",
+            "PDF डाउनलोड नहीं हो रहा? \"Copy text\" दबाकर पत्र किसी डॉक्यूमेंट या ईमेल में चिपकाएँ, या पेज प्रिंट करें।",
+            "लगता है समय-सीमा गलत है? उसके साथ दिखाई गई कानून की धारा जाँचें, और github.com/karmanyaagrawal/kab-tak/issues पर बताएँ ताकि हम सबके लिए ठीक कर सकें।"
+          ]
         }
       ]
     },
@@ -172,6 +201,16 @@
             "ಕಡತವನ್ನು 'ಬೇಗ ಮಾಡಿಸುತ್ತೇವೆ' ಎನ್ನುವ ಏಜೆಂಟರಿಗೆ ಎಂದಿಗೂ ಹಣ ಕೊಡಬೇಡಿ.",
             "ನಿಮ್ಮ ಅರ್ಜಿಯ ಬಗ್ಗೆ ಕರೆ ಮಾಡುವ ಯಾರಿಗೂ ಆಧಾರ್, ಬ್ಯಾಂಕ್ ವಿವರ ಅಥವಾ OTP ಹೇಳಬೇಡಿ.",
             "Kab Tak? ಮಾರ್ಗದರ್ಶನ ನೀಡುತ್ತದೆ, ಕಾನೂನು ಸಲಹೆ ಅಲ್ಲ. ಸಂದೇಹವಿದ್ದರೆ 15100 ಗೆ ಕರೆ ಮಾಡಿ."
+          ]
+        },
+        {
+          "heading": "7. ಆ್ಯಪ್‌ನಲ್ಲೇ ತೊಂದರೆ ಇದ್ದರೆ",
+          "items": [
+            "ಪುಟ ಖಾಲಿ ಅಥವಾ ಹಳೆಯದಾಗಿ ಕಾಣುತ್ತಿದೆಯೇ? ಇಂಟರ್ನೆಟ್ ಪರಿಶೀಲಿಸಿ ಮತ್ತು ರಿಫ್ರೆಶ್ ಮಾಡಿ. ಆ್ಯಪ್ ಇನ್‌ಸ್ಟಾಲ್ ಮಾಡಿದ್ದರೆ, ಅದನ್ನು ಸಂಪೂರ್ಣ ಮುಚ್ಚಿ ಮತ್ತೆ ತೆರೆಯಿರಿ.",
+            "ನೀವು ಉಳಿಸಿದ ಕೇಸ್‌ಗಳು ಈ ಫೋನ್‌ನಲ್ಲೇ ಇರುತ್ತವೆ. ಬ್ರೌಸರ್ ಡೇಟಾ ಅಳಿಸಿದರೆ ಅಥವಾ ಪ್ರೈವೇಟ್ ಮೋಡ್ ಬಳಸಿದರೆ ಅವು ಹೋಗುತ್ತವೆ, ಆದ್ದರಿಂದ \"Your private link\" ನ ಖಾಸಗಿ ಲಿಂಕ್ ಉಳಿಸಿಕೊಳ್ಳಿ (WhatsApp ನಲ್ಲಿ ನಿಮಗೇ ಕಳುಹಿಸಿ).",
+            "ಖಾಸಗಿ ಲಿಂಕ್ ಕಳೆದುಹೋಯಿತೇ? ನಾವು ಅದನ್ನು ಮರಳಿ ಪಡೆಯಲು ಸಾಧ್ಯವಿಲ್ಲ, ಏಕೆಂದರೆ ನೀವು ಯಾರು ಎಂದು ನಮಗೆ ತಿಳಿದಿಲ್ಲ. ದಿನಾಂಕಗಳನ್ನು ಮತ್ತೆ ನಮೂದಿಸಿ; ಒಂದು ನಿಮಿಷ ಸಾಕು.",
+            "PDF ಡೌನ್‌ಲೋಡ್ ಆಗುತ್ತಿಲ್ಲವೇ? \"Copy text\" ಒತ್ತಿ ಪತ್ರವನ್ನು ಯಾವುದೇ ಡಾಕ್ಯುಮೆಂಟ್ ಅಥವಾ ಇಮೇಲ್‌ಗೆ ಅಂಟಿಸಿ, ಅಥವಾ ಪುಟವನ್ನು ಮುದ್ರಿಸಿ.",
+            "ಗಡುವು ತಪ್ಪು ಎನಿಸುತ್ತಿದೆಯೇ? ಅದರ ಪಕ್ಕದಲ್ಲಿರುವ ಕಾಯ್ದೆಯ ಸೆಕ್ಷನ್ ಪರಿಶೀಲಿಸಿ, ಮತ್ತು github.com/karmanyaagrawal/kab-tak/issues ನಲ್ಲಿ ತಿಳಿಸಿ, ಎಲ್ಲರಿಗೂ ಸರಿಪಡಿಸುತ್ತೇವೆ."
           ]
         }
       ]
