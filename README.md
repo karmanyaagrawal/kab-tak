@@ -30,7 +30,8 @@ Also:
 - **Works offline and installs like an app** (service worker + web manifest). Deadlines and letters work with no internet; cases saved offline stay on the device.
 - **Share on WhatsApp**: send the private link to a family member or helper.
 - **Public impact page**: live, anonymous totals from DynamoDB (cases tracked, how many are past their deadline, average days late), next to sourced national figures. Example cases ("Try a stuck scholarship") are saved in the browser only, so they never inflate these totals.
-- **English, हिन्दी and ಕನ್ನಡ**: a language bar on every page switches the menu, home page and the full "what to do next" guide. Forms and letters stay in English because offices accept English letters; the guide explains every step in the user's language.
+- **English, हिन्दी and ಕನ್ನಡ**: a language bar on every page switches the whole app (menus, forms, results, letter window, dashboard, Impact and the guide). Letters stay in English because offices accept English letters.
+- **Fill in the blanks**: any missing detail in a letter (your state, the reason for a delay) can be typed in before the PDF is made.
 - **"What to do next" guide**: how to send a letter with proof, the next clock to start, free legal aid (NALSA 15100), CPGRAMS, when police or court fit, staying safe from agents, and what to do if the app itself has a problem.
 - **Find the office near you**: enter a PIN code and state, and the app opens Google Maps and web-search links for the offices that case needs (no office database is kept; the PIN stays on the device until a link is tapped).
 
@@ -68,7 +69,8 @@ frontend/            the website Amplify serves
   js/engine.js       rules engine (pure functions, also used by tests)
   js/app.js          screens and routing
   js/store.js        saving: local + optional API
-  js/i18n.js         home page, menu and footer text in English, Hindi, Kannada
+  js/i18n.js         language bar and whole-site translation
+  data/ui-i18n.json  Hindi and Kannada text for every screen
   js/pdf.js, ics.js, dom.js, config.js
   sw.js, manifest.webmanifest, icons/   offline + install
   data/rules.json    every deadline, field and action: the product as data
