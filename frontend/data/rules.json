@@ -1,0 +1,183 @@
+{
+  "version": "2026-11-29",
+  "disclaimer": "Kab Tak? gives guidance based on the published rules. It is not legal advice. Check the deadline against the Act or ask a legal aid clinic before relying on it.",
+  "processes": {
+    "rti_reply": {
+      "name": "RTI reply",
+      "pick": "I filed an RTI and haven't had an answer",
+      "summary": "A Public Information Officer (PIO) has to reply to your RTI application within a fixed time.",
+      "fields": [
+        { "id": "authority", "label": "Which office did you send it to?", "type": "text", "required": true, "max": 120, "placeholder": "e.g. Office of the Registrar, Bangalore University" },
+        { "id": "receivedDate", "label": "Date the office received your application", "type": "date", "required": true, "help": "Filed online or by hand? Use the filing date. Sent by post? Use the delivery date on your tracking." },
+        { "id": "subject", "label": "What information did you ask for?", "type": "text", "max": 200, "private": true, "placeholder": "e.g. Status of my scholarship application", "help": "Only used in your letter. Never leaves this device." },
+        { "id": "applicationNo", "label": "Registration number (if you have one)", "type": "text", "max": 60, "private": true },
+        { "id": "lifeLiberty", "label": "The information concerns someone's life or liberty", "type": "checkbox" },
+        { "id": "viaApio", "label": "I filed it through an Assistant PIO (APIO)", "type": "checkbox" },
+        { "id": "replyStatus", "label": "Have you had a reply?", "type": "select", "required": true, "options": [
+          { "value": "none", "label": "No reply yet" },
+          { "value": "unsatisfactory", "label": "Yes, but it was incomplete or refused" },
+          { "value": "satisfied", "label": "Yes, and I got what I asked for" }
+        ] },
+        { "id": "replyDate", "label": "Date you received the reply", "type": "date", "showIf": { "field": "replyStatus", "in": ["unsatisfactory", "satisfied"] }, "required": true }
+      ],
+      "start": { "field": "receivedDate", "label": "Office received your application" },
+      "deadline": {
+        "days": 30,
+        "kind": "statutory",
+        "label": "Last day for the PIO to reply",
+        "cite": "RTI Act 2005, Section 7(1)",
+        "modifiers": [
+          { "if": { "field": "lifeLiberty", "equals": true }, "set": { "days": 2 }, "cite": "Section 7(1) proviso: 48 hours when life or liberty is involved" },
+          { "if": { "field": "viaApio", "equals": true }, "add": { "days": 5 }, "cite": "Section 5(2) proviso: 5 extra days when filed through an APIO" }
+        ],
+        "missedNote": "No reply in time counts as a refusal (Section 7(2)), and the information must then be given free of charge (Section 7(6))."
+      },
+      "response": { "field": "replyStatus", "dateField": "replyDate", "resolved": "satisfied", "unsatisfactory": "unsatisfactory" },
+      "window": {
+        "days": 30,
+        "label": "Last day to file your first appeal",
+        "cite": "RTI Act 2005, Section 19(1)",
+        "lateNote": "Missed it? The First Appellate Authority can still accept a late appeal if you explain the delay (Section 19(1) proviso)."
+      },
+      "actions": {
+        "on_time": [ { "type": "wait", "label": "Wait for the reply", "text": "The PIO still has time. Add the deadline to your calendar so you know the day you can appeal." } ],
+        "overdue": [ { "type": "letter", "letter": "rti_first_appeal", "label": "Download your first appeal", "text": "The PIO missed the deadline. Send this appeal to the First Appellate Authority of the same office.", "primary": true, "track": "rti_first_appeal" } ],
+        "unsatisfactory": [ { "type": "letter", "letter": "rti_first_appeal", "label": "Download your first appeal", "text": "An incomplete or refused reply can be appealed. Send this to the First Appellate Authority of the same office.", "primary": true, "track": "rti_first_appeal" } ],
+        "window_closed": [ { "type": "letter", "letter": "rti_first_appeal", "label": "Download a late first appeal", "text": "The 30-day window has passed, but you can still appeal and explain the delay in the letter.", "primary": true, "track": "rti_first_appeal" } ],
+        "resolved": [ { "type": "done", "label": "Nothing more to do", "text": "You got your information. Keep this page if you want a record of the dates." } ]
+      }
+    },
+
+    "rti_first_appeal": {
+      "name": "RTI first appeal",
+      "pick": "I filed an RTI first appeal and I'm waiting",
+      "summary": "The First Appellate Authority (FAA) has to decide your appeal within a fixed time.",
+      "fields": [
+        { "id": "authority", "label": "Which office's appellate authority?", "type": "text", "required": true, "max": 120, "placeholder": "e.g. Bangalore University" },
+        { "id": "filedDate", "label": "Date you filed the first appeal", "type": "date", "required": true },
+        { "id": "rtiDate", "label": "Date of your original RTI application", "type": "date", "private": true, "help": "Only used in your letter." },
+        { "id": "subject", "label": "What information did you ask for?", "type": "text", "max": 200, "private": true, "help": "Only used in your letter. Never leaves this device." },
+        { "id": "decisionStatus", "label": "Has the appeal been decided?", "type": "select", "required": true, "options": [
+          { "value": "none", "label": "No decision yet" },
+          { "value": "unsatisfactory", "label": "Yes, but I'm not satisfied" },
+          { "value": "satisfied", "label": "Yes, and I got the information" }
+        ] },
+        { "id": "decisionDate", "label": "Date you received the decision", "type": "date", "showIf": { "field": "decisionStatus", "in": ["unsatisfactory", "satisfied"] }, "required": true }
+      ],
+      "start": { "field": "filedDate", "label": "You filed the first appeal" },
+      "deadline": {
+        "days": 30,
+        "kind": "statutory",
+        "label": "Last day for the appeal to be decided",
+        "cite": "RTI Act 2005, Section 19(6)",
+        "note": "The authority can take up to 45 days if it records its reasons in writing.",
+        "modifiers": []
+      },
+      "response": { "field": "decisionStatus", "dateField": "decisionDate", "resolved": "satisfied", "unsatisfactory": "unsatisfactory" },
+      "window": {
+        "days": 90,
+        "label": "Last day to file a second appeal",
+        "cite": "RTI Act 2005, Section 19(3)",
+        "note": "Counted from the 30-day mark to be safe.",
+        "lateNote": "Missed it? The Information Commission can still accept a late second appeal if you explain the delay (Section 19(3) proviso)."
+      },
+      "actions": {
+        "on_time": [ { "type": "wait", "label": "Wait for the decision", "text": "The appellate authority still has time." } ],
+        "overdue": [ { "type": "letter", "letter": "rti_second_appeal", "label": "Download your second appeal", "text": "No decision in time. Send this second appeal to the State or Central Information Commission.", "primary": true } ],
+        "unsatisfactory": [ { "type": "letter", "letter": "rti_second_appeal", "label": "Download your second appeal", "text": "Not satisfied with the decision? Send this to the Information Commission.", "primary": true } ],
+        "window_closed": [ { "type": "letter", "letter": "rti_second_appeal", "label": "Download a late second appeal", "text": "The 90-day window has passed, but you can still appeal and explain the delay.", "primary": true } ],
+        "resolved": [ { "type": "done", "label": "Nothing more to do", "text": "Your appeal worked. Keep this page as a record." } ]
+      }
+    },
+
+    "udid": {
+      "name": "Disability certificate (UDID)",
+      "pick": "My disability certificate or UDID card is stuck",
+      "summary": "The medical authority has to assess you and issue a certificate within a fixed time.",
+      "fields": [
+        { "id": "authority", "label": "Hospital or medical authority handling it", "type": "text", "required": true, "max": 120, "placeholder": "e.g. District Hospital, Tumakuru" },
+        { "id": "applicationDate", "label": "Date you applied", "type": "date", "required": true, "help": "The date on your UDID enrolment acknowledgement." },
+        { "id": "enrolmentNo", "label": "UDID enrolment number", "type": "text", "max": 60, "private": true, "help": "Only used in your letter. Never leaves this device." },
+        { "id": "udidStatus", "label": "Have you received the certificate?", "type": "select", "required": true, "options": [
+          { "value": "none", "label": "No, still pending" },
+          { "value": "satisfied", "label": "Yes, it was issued" }
+        ] }
+      ],
+      "start": { "field": "applicationDate", "label": "You applied" },
+      "deadline": {
+        "months": 3,
+        "kind": "statutory",
+        "label": "Last day to issue the certificate",
+        "cite": "RPwD Rules 2017, Rule 18(2), as amended in 2024",
+        "caveat": "The 2024 amendment extended this from 1 month to 3. It is not fully settled whether the 3 months run from the application date or from the assessment, so we count from the application date.",
+        "modifiers": []
+      },
+      "response": { "field": "udidStatus", "resolved": "satisfied" },
+      "followUp": {
+        "days": 15,
+        "kind": "guideline",
+        "label": "Escalate if there is still no certificate",
+        "cite": "Kab Tak? guideline, not a legal deadline"
+      },
+      "actions": {
+        "on_time": [ { "type": "wait", "label": "Wait for your assessment", "text": "The medical authority still has time. Add the deadline to your calendar." } ],
+        "overdue": [ { "type": "letter", "letter": "udid_reminder", "label": "Download a written reminder", "text": "The certificate is late. Send this reminder to the medical authority and keep a copy with the date received.", "primary": true } ],
+        "escalate": [
+          { "type": "letter", "letter": "udid_grievance", "label": "Download a grievance letter", "text": "Still nothing after your reminder. Send this to your State Commissioner for Persons with Disabilities.", "primary": true },
+          { "type": "letter", "letter": "udid_reminder", "label": "Download the reminder again", "text": "If you haven't sent the reminder yet, send it first." }
+        ],
+        "resolved": [ { "type": "done", "label": "Nothing more to do", "text": "Your certificate was issued." } ]
+      }
+    },
+
+    "scholarship": {
+      "name": "Scholarship payment",
+      "pick": "My scholarship hasn't been paid",
+      "summary": "There is no legal deadline for scholarship payments, so we use a 60-day check-in to tell you when to start asking.",
+      "fields": [
+        { "id": "scheme", "label": "Scholarship scheme", "type": "select", "required": true, "options": [
+          { "value": "postmatric", "label": "Post-matric scholarship (SC / ST / OBC)" },
+          { "value": "prematric", "label": "Pre-matric scholarship" },
+          { "value": "yasasvi", "label": "PM YASASVI" },
+          { "value": "state", "label": "A state government scholarship" },
+          { "value": "other", "label": "Another scholarship" }
+        ] },
+        { "id": "authority", "label": "Department that pays it", "type": "text", "required": true, "max": 120, "placeholder": "e.g. Social Welfare Department, Karnataka" },
+        { "id": "institute", "label": "Your college or school", "type": "text", "max": 120, "placeholder": "e.g. Ramaiah Institute of Technology" },
+        { "id": "verifiedDate", "label": "Date your institute verified the application", "type": "date", "required": true, "help": "Shown on the portal under application status. If you don't know, use the date you applied." },
+        { "id": "applicationId", "label": "Application ID", "type": "text", "max": 60, "private": true, "help": "Only used in your letter. Never leaves this device." },
+        { "id": "payStatus", "label": "Has the money reached your account?", "type": "select", "required": true, "options": [
+          { "value": "none", "label": "No, not yet" },
+          { "value": "satisfied", "label": "Yes, I've been paid" }
+        ] }
+      ],
+      "start": { "field": "verifiedDate", "label": "Institute verified your application" },
+      "deadline": {
+        "days": 60,
+        "kind": "guideline",
+        "label": "Our check-in point: start asking",
+        "cite": "Kab Tak? guideline, not a legal deadline",
+        "modifiers": []
+      },
+      "response": { "field": "payStatus", "resolved": "satisfied" },
+      "followUp": {
+        "days": 30,
+        "kind": "guideline",
+        "label": "Ask for your file's status under RTI",
+        "cite": "Kab Tak? guideline, not a legal deadline"
+      },
+      "actions": {
+        "on_time": [ { "type": "wait", "label": "Wait a little longer", "text": "Payments often take a few weeks after verification. Check the portal's payment status in the meantime." } ],
+        "overdue": [
+          { "type": "letter", "letter": "scholarship_nodal", "label": "Download a letter to the nodal officer", "text": "Ask your institute's or state's scholarship nodal officer where your file is stuck.", "primary": true },
+          { "type": "letter", "letter": "rti_application", "label": "Or file an RTI asking for your file's status", "text": "An RTI makes the department answer in writing within 30 days.", "track": "rti_reply" }
+        ],
+        "escalate": [
+          { "type": "letter", "letter": "rti_application", "label": "File an RTI asking for your file's status", "text": "It's been long enough. An RTI makes the department answer in writing within 30 days, and Kab Tak? will track that clock too.", "primary": true, "track": "rti_reply" },
+          { "type": "letter", "letter": "scholarship_nodal", "label": "Download a letter to the nodal officer", "text": "You can send this alongside the RTI." }
+        ],
+        "resolved": [ { "type": "done", "label": "Nothing more to do", "text": "Your scholarship has been paid." } ]
+      }
+    }
+  }
+}

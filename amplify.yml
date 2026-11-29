@@ -1,0 +1,11 @@
+# No build step: Amplify serves the frontend/ folder as it is.
+version: 1
+frontend:
+  phases:
+    build:
+      commands:
+        - echo "Static site, nothing to build"
+  artifacts:
+    baseDirectory: frontend
+    files:
+      - '**/*'

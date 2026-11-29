@@ -1,0 +1,510 @@
+import { h, toast, download } from "./dom.js";
+import {
+  evaluate, validate, isVisible, formatDate, todayISO, parseDate, addDays, toISO,
+  buildLetter, letterHasBlanks, publicFields,
+} from "./engine.js";
+import * as store from "./store.js";
+import { buildICS } from "./ics.js";
+import { letterToPDF, letterToText } from "./pdf.js";
+
+let RULES;
+let LETTERS;
+const main = document.getElementById("main");
+
+// A ?today=YYYY-MM-DD query lets testers and the demo video jump forward in time.
+function today() {
+  const q = new URLSearchParams(location.search).get("today");
+  return q && parseDate(q) !== null ? q : todayISO();
+}
+const daysAgo = (n) => toISO(addDays(parseDate(today()), -n));
+
+const SAMPLES = {
+  scholarship: { scheme: "postmatric", authority: "Social Welfare Department, Karnataka", institute: "Ramaiah Institute of Technology", verifiedDate: () => daysAgo(243), payStatus: "none" },
+  rti_reply: { authority: "Office of the Registrar, Bangalore University", receivedDate: () => daysAgo(48), subject: "Copies of my answer scripts for semester 3", replyStatus: "none" },
+  udid: { authority: "District Hospital, Tumakuru", applicationDate: () => daysAgo(110), udidStatus: "none" },
+  rti_first_appeal: { authority: "Bangalore University", filedDate: () => daysAgo(40), rtiDate: () => daysAgo(105), subject: "Copies of my answer scripts for semester 3", decisionStatus: "none" },
+};
+const sample = (type) => Object.fromEntries(Object.entries(SAMPLES[type]).map(([k, v]) => [k, typeof v === "function" ? v() : v]));
+
+// When one case leads to another (a missed RTI reply leads to a first appeal), prefill the next one.
+function chainValues(fromType, values, toType) {
+  const t = today();
+  if (toType === "rti_first_appeal") {
+    return { authority: values.authority, filedDate: t, rtiDate: values.receivedDate, subject: values.subject, decisionStatus: "none" };
+  }
+  if (toType === "rti_reply") {
+    const p = RULES.processes[fromType];
+    const scheme = p.fields.find((f) => f.id === "scheme");
+    const label = scheme ? (scheme.options.find((o) => o.value === values.scheme) || {}).label : "";
+    return { authority: values.authority, receivedDate: t, subject: `Status of my ${label || "scholarship"} application`, replyStatus: "none" };
+  }
+  return {};
+}
+
+// ---------- Router ----------
+async function route() {
+  const hash = location.hash.replace(/^#/, "") || "/";
+  const [, view, arg] = hash.split("/");
+  document.querySelectorAll(".masthead nav a").forEach((a) => a.removeAttribute("aria-current"));
+  main.replaceChildren();
+  window.scrollTo(0, 0);
+  try {
+    if (!view) renderHome();
+    else if (view === "new" && RULES.processes[arg]) renderForm(arg);
+    else if (view === "sample" && SAMPLES[arg]) { store.setDraft({ type: arg, values: sample(arg) }); location.replace(`#/draft${location.search}`); return; }
+    else if (view === "draft") renderDraft();
+    else if (view === "case") await renderSaved(arg);
+    else if (view === "edit") await renderEdit(arg);
+    else if (view === "cases") renderCases();
+    else if (view === "privacy") renderPrivacy();
+    else renderNotFound();
+  } catch (e) {
+    main.replaceChildren(h("div", { class: "page" }, h("h1", { text: "Something went wrong" }), h("p", { text: e.message || String(e) }), h("a", { href: "#/", text: "Go to the start" })));
+  }
+  main.focus({ preventScroll: true });
+}
+
+function setTitle(t) { document.title = t ? `${t} – Kab Tak?` : "Kab Tak? – is your application overdue?"; }
+function mark(nav) { const a = document.querySelector(`.masthead nav a[href="#/${nav}"]`); if (a) a.setAttribute("aria-current", "page"); }
+
+// ---------- Home ----------
+const RULE_HINT = {
+  rti_reply: "30 days to reply under the RTI Act",
+  rti_first_appeal: "30 days to decide, then 90 days to appeal again",
+  udid: "3 months under the disability rules",
+  scholarship: "No legal deadline, so we use a 60-day check-in",
+};
+
+function renderHome() {
+  setTitle("");
+  const order = ["scholarship", "rti_reply", "udid", "rti_first_appeal"];
+  main.append(h("div", { class: "page" },
+    h("section", { class: "hero" },
+      h("h1", { text: "Your application says pending. Until when?" }),
+      h("p", { class: "lede", text: "Kab Tak? works out the deadline the law sets for your application, tells you whether it has passed, and writes the letter that escalates it. No sign-up." }),
+    ),
+    h("h2", { class: "section-title", id: "pick-title", text: "What are you waiting for?" }),
+    h("ul", { class: "pick", "aria-labelledby": "pick-title" },
+      order.map((t) => h("li", null, h("a", { href: `#/new/${t}` },
+        h("span", { class: "pick-title", text: RULES.processes[t].pick }),
+        h("span", { class: "pick-rule", text: RULE_HINT[t] }),
+        h("span", { class: "pick-go", text: "Check" }),
+      ))),
+    ),
+    h("h2", { class: "section-title", text: "How it works" }),
+    h("ol", { class: "steps" },
+      h("li", null, h("span", null, h("strong", { text: "Tell us 3 or 4 dates. " }), "When you applied and whether you've had a reply.")),
+      h("li", null, h("span", null, h("strong", { text: "See where you stand. " }), "Today against the legal deadline, with the section of the law it comes from.")),
+      h("li", null, h("span", null, h("strong", { text: "Send the next letter. " }), "An appeal, reminder or RTI, filled in and ready to print or email.")),
+    ),
+    h("h2", { class: "section-title", text: "Just looking?" }),
+    h("p", { class: "samples" },
+      h("a", { href: "#/sample/scholarship", text: "Try a stuck scholarship" }),
+      h("a", { href: "#/sample/rti_reply", text: "Try an unanswered RTI" }),
+      h("a", { href: "#/sample/udid", text: "Try a delayed UDID card" }),
+    ),
+  ));
+}
+
+// ---------- Form ----------
+function renderForm(type, { values: initial, editing, linkedFrom, note } = {}) {
+  const p = RULES.processes[type];
+  setTitle(p.name);
+  const draft = store.getDraft();
+  const values = { ...(initial || (draft && draft.type === type && !draft.editing ? draft.values : {})) };
+  linkedFrom = linkedFrom || (draft && draft.type === type ? draft.linkedFrom : null);
+  note = note || (draft && draft.type === type ? draft.note : null);
+  for (const f of p.fields) if (f.type === "select" && values[f.id] === undefined && f.options.length && f.id.match(/Status$/)) values[f.id] = "none";
+
+  const form = h("form", { class: "case-form", novalidate: true });
+  const fieldsBox = h("div", { class: "contents" });
+  const errors = {};
+
+  function drawFields() {
+    fieldsBox.replaceChildren(...p.fields.filter((f) => isVisible(f, values)).map((f) => fieldEl(f)));
+  }
+
+  function fieldEl(f) {
+    const id = `f-${f.id}`;
+    const err = errors[f.id];
+    const helpId = f.help ? `${id}-help` : null;
+    const errId = err ? `${id}-err` : null;
+    const described = [helpId, errId].filter(Boolean).join(" ") || null;
+    const onChange = (v) => {
+      values[f.id] = v;
+      delete errors[f.id];
+      if (p.fields.some((x) => x.showIf && x.showIf.field === f.id)) {
+        drawFields();
+        const again = document.getElementById(id);
+        if (again) again.focus();
+      }
+    };
+    if (f.type === "checkbox") {
+      return h("div", { class: "field check" },
+        h("input", { type: "checkbox", id, checked: Boolean(values[f.id]), onchange: (e) => onChange(e.target.checked) }),
+        h("label", { for: id, text: f.label }));
+    }
+    let control;
+    if (f.type === "select") {
+      control = h("select", { id, name: f.id, required: f.required, "aria-describedby": described, "aria-invalid": err ? "true" : null, onchange: (e) => onChange(e.target.value) },
+        values[f.id] ? null : h("option", { value: "", text: "Choose one" }),
+        f.options.map((o) => h("option", { value: o.value, text: o.label, selected: values[f.id] === o.value })));
+    } else {
+      control = h("input", {
+        id, name: f.id, type: f.type === "date" ? "date" : "text",
+        value: values[f.id] || "", required: f.required, maxlength: f.max || null,
+        max: f.type === "date" ? today() : null, placeholder: f.placeholder || null,
+        autocomplete: "off", "aria-describedby": described, "aria-invalid": err ? "true" : null,
+        oninput: (e) => { values[f.id] = e.target.value; },
+        onchange: (e) => onChange(e.target.value),
+      });
+    }
+    return h("div", { class: `field${err ? " has-error" : ""}` },
+      h("label", { for: id }, f.label, f.private ? h("span", { class: "private-tag", text: "Stays on this device" }) : null),
+      f.help ? h("p", { class: "help", id: helpId, text: f.help }) : null,
+      control,
+      err ? h("p", { class: "error", id: errId, text: err }) : null);
+  }
+
+  drawFields();
+  const submit = h("button", { class: "btn", type: "submit", text: editing ? "Save changes" : "Check my deadline" });
+  form.append(fieldsBox, h("div", { class: "btn-row" }, submit));
+
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    for (const k of Object.keys(errors)) delete errors[k];
+    Object.assign(errors, validate(p, values, today()));
+    if (Object.keys(errors).length) {
+      drawFields();
+      const first = p.fields.find((f) => errors[f.id]);
+      const el = first && document.getElementById(`f-${first.id}`);
+      if (el) el.focus();
+      return;
+    }
+    const clean = {};
+    for (const f of p.fields) if (isVisible(f, values) && values[f.id] !== undefined && values[f.id] !== "") clean[f.id] = typeof values[f.id] === "string" ? values[f.id].trim() : values[f.id];
+    if (editing) {
+      submit.disabled = true;
+      try {
+        await store.update(editing, type, publicFields(p, clean), privateOnly(p, clean));
+        toast("Changes saved");
+        location.hash = `#/case/${editing}`;
+      } catch (err) {
+        toast(err.message);
+        submit.disabled = false;
+      }
+      return;
+    }
+    store.setDraft({ type, values: clean, linkedFrom: linkedFrom || null });
+    location.hash = "#/draft";
+  });
+
+  main.append(h("div", { class: "page" },
+    h("a", { class: "back", href: editing ? `#/case/${editing}` : "#/", text: editing ? "Back to this case" : "Back" }),
+    h("div", { class: "form-head" },
+      h("h1", { text: p.pick }),
+      h("p", { text: p.summary }),
+      note ? h("p", { class: "blank-warning", text: note }) : null),
+    form));
+}
+
+function privateOnly(p, values) {
+  const out = {};
+  for (const f of p.fields) if (f.private && values[f.id]) out[f.id] = values[f.id];
+  return out;
+}
+
+// ---------- Status ----------
+function renderDraft() {
+  const d = store.getDraft();
+  if (!d || !RULES.processes[d.type]) { location.replace("#/"); return; }
+  renderStatus({ type: d.type, values: d.values, saved: null, linkedFrom: d.linkedFrom });
+}
+
+async function renderSaved(id) {
+  main.append(h("p", { class: "page loading", text: "Opening your case…" }));
+  const got = await store.load(id);
+  main.replaceChildren();
+  if (!got || !RULES.processes[got.record.type]) { renderNotFound("We couldn't find that case. It may have been deleted, or the link was copied incorrectly."); return; }
+  const values = { ...got.record.fields, ...got.priv };
+  renderStatus({ type: got.record.type, values, saved: { id, remote: Boolean(got.record.remote), canEdit: got.canEdit }, linkedFrom: got.record.linkedFrom, offline: got.offline });
+}
+
+async function renderEdit(id) {
+  const got = await store.load(id);
+  if (!got || !got.canEdit) { renderNotFound("You can only change a case on the device that saved it."); return; }
+  renderForm(got.record.type, { values: { ...got.record.fields, ...got.priv }, editing: id });
+}
+
+function renderStatus({ type, values, saved, linkedFrom, offline }) {
+  const p = RULES.processes[type];
+  const t = today();
+  const ev = evaluate(RULES, type, values, t);
+  setTitle(ev.headline);
+
+  const page = h("div", { class: `page tone-${ev.tone}` });
+  page.append(h("a", { class: "back", href: saved ? "#/cases" : `#/new/${type}`, text: saved ? "All my cases" : "Change the details" }));
+
+  // The verdict.
+  page.append(h("section", { class: "verdict", "aria-labelledby": "verdict-h" },
+    h("p", { class: "process-name" }, `${p.name}${values.authority ? `, ${values.authority}` : ""}`),
+    h("h1", { id: "verdict-h", class: "stamp" }, ev.headline, h("span", { class: "stamp-date", text: `as of ${formatDate(t)}` })),
+    ev.sub ? h("p", { class: "sub", text: ev.sub }) : null));
+
+  if (offline) page.append(h("p", { class: "blank-warning", text: "Showing the copy saved on this device. We couldn't reach the server." }));
+
+  // What to do next.
+  const next = h("section", { class: "next", "aria-labelledby": "next-h" }, h("h2", { id: "next-h", text: "What to do next" }));
+  ev.actions.forEach((a, i) => {
+    const block = h("div", { class: `action${a.primary || i === 0 ? "" : " minor"}` });
+    block.append(h("p", { text: a.text }));
+    const row = h("div", { class: "btn-row" });
+    if (a.type === "letter") {
+      row.append(h("button", { class: a.primary || i === 0 ? "btn" : "btn secondary", type: "button", text: a.label, onclick: () => openLetter(type, values, ev, a.letter) }));
+      if (a.track) {
+        const target = RULES.processes[a.track];
+        row.append(h("button", {
+          class: "btn quiet", type: "button", text: `Track the ${target.name.replace(/^RTI /, "RTI ")} deadline too`,
+          onclick: () => {
+            store.setDraft({ type: a.track, values: chainValues(type, values, a.track), linkedFrom: saved ? saved.id : null, note: "We've filled this in from your last case. Change the date to the day the office actually receives your letter." });
+            location.hash = `#/new/${a.track}`;
+          },
+        }));
+      }
+    } else {
+      row.append(h("strong", { text: a.label }));
+    }
+    block.append(row);
+    next.append(block);
+  });
+  if (ev.nextReminder) {
+    next.append(h("div", { class: "action minor" },
+      h("p", { text: `Next date to watch: ${ev.nextReminder.title.toLowerCase()}, ${formatDate(ev.nextReminder.iso)}.` }),
+      h("div", { class: "btn-row" }, h("button", {
+        class: "btn secondary", type: "button", text: "Add it to my calendar",
+        onclick: () => {
+          const blob = buildICS({ iso: ev.nextReminder.iso, title: `Kab Tak?: ${ev.nextReminder.title}`, description: `${p.name}${values.authority ? `, ${values.authority}` : ""}. ${ev.nextReminder.cite}`, url: saved ? location.href.split("?")[0] : "" });
+          download(`kab-tak-${ev.nextReminder.iso}.ics`, blob);
+          toast("Calendar file downloaded. Open it to add the reminder.");
+        },
+      }))));
+  }
+  page.append(next);
+
+  // The ledger.
+  page.append(h("h2", { class: "ledger-title", id: "ledger-h", text: "Your dates" }));
+  page.append(h("ol", { class: "ledger", "aria-labelledby": "ledger-h" },
+    ev.rows.map((r) => h("li", { class: `${r.when} ${r.key}`, "aria-current": r.key === "today" ? "date" : null },
+      h("span", { class: "l-date" }, h("time", { datetime: r.iso, text: r.display })),
+      h("span", { class: "l-body" },
+        h("span", { class: "l-label", text: r.label }),
+        r.kind === "guideline" ? h("span", { class: "l-kind", text: "our guideline" }) : null,
+        r.cite ? h("span", { class: "l-cite", text: r.cite }) : null)))));
+  if (ev.notes.length) page.append(h("div", { class: "notes" }, ev.notes.map((n) => h("p", { text: n }))));
+
+  // Keep it.
+  page.append(keepBox(type, values, saved, linkedFrom));
+
+  // Manage.
+  const manage = h("div", { class: "manage" });
+  if (saved && saved.canEdit) {
+    manage.append(h("a", { href: `#/edit/${saved.id}`, text: "Change details" }));
+    let armed = false;
+    const del = h("button", { class: "btn quiet", type: "button", text: "Delete this case" });
+    del.addEventListener("click", async () => {
+      if (!armed) { armed = true; del.textContent = "Tap again to delete for good"; return; }
+      del.disabled = true;
+      try { await store.remove(saved.id); toast("Case deleted"); location.hash = "#/cases"; } catch (e) { toast(e.message); del.disabled = false; }
+    });
+    manage.append(del);
+  } else if (!saved) {
+    manage.append(h("a", { href: "#/", text: "Start over" }));
+  }
+  page.append(manage);
+  main.append(page);
+}
+
+function keepBox(type, values, saved, linkedFrom) {
+  const p = RULES.processes[type];
+  const remote = store.remoteEnabled();
+  if (saved) {
+    const url = `${location.origin}${location.pathname}#/case/${saved.id}`;
+    const input = h("input", { type: "text", readonly: true, value: url, "aria-label": "Private link to this case" });
+    return h("section", { class: "keep", "aria-labelledby": "keep-h" },
+      h("h2", { id: "keep-h", text: "Your private link" }),
+      h("p", { text: "Bookmark it or send it to yourself to come back to this case." }),
+      h("div", { class: "link-box" }, input, h("button", {
+        class: "btn secondary", type: "button", text: "Copy",
+        onclick: async () => { try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { input.select(); toast("Select the link and copy it"); } },
+      })),
+      h("p", { class: "where", text: saved.remote
+        ? "Anyone with this link sees the dates and the office name. Your name and application numbers stay on this device."
+        : "This link works in this browser only, because no server is connected." }));
+  }
+  const btn = h("button", { class: "btn", type: "button", text: "Save and get a private link" });
+  btn.addEventListener("click", async () => {
+    btn.disabled = true;
+    btn.textContent = "Saving…";
+    try {
+      const { id } = await store.saveNew(type, publicFields(p, values), privateOnly(p, values), linkedFrom);
+      store.clearDraft();
+      toast("Saved");
+      location.hash = `#/case/${id}`;
+    } catch (e) {
+      toast(e.message);
+      btn.disabled = false;
+      btn.textContent = "Save and get a private link";
+    }
+  });
+  return h("section", { class: "keep", "aria-labelledby": "keep-h" },
+    h("h2", { id: "keep-h", text: "Come back to this later" }),
+    h("p", { text: remote
+      ? "We'll keep the dates and the office name so you can open this case from any phone. Your name and application numbers stay on this device. Cases are deleted automatically after 400 days."
+      : "We'll keep this case in this browser so you can come back to it." }),
+    btn);
+}
+
+// ---------- Letter dialog ----------
+function openLetter(type, values, ev, letterId) {
+  const dlg = document.querySelector(".letter-dialog");
+  const profile = { ...store.getProfile() };
+  let remember = Object.keys(profile).length > 0 || true;
+  const make = buildLetter(RULES, LETTERS, type, values, ev, profile, today());
+  const sheet = h("div", { class: "sheet", "aria-live": "polite" });
+  const warn = h("p", { class: "blank-warning", text: "Fill in the highlighted parts in [brackets] before you send it." });
+
+  const withBlanks = (text) => text.split(/(\[[^\]]*\])/).map((part) => (/^\[.*\]$/.test(part) ? h("span", { class: "blank", text: part }) : part));
+  function draw() {
+    const L = make(letterId);
+    sheet.replaceChildren(
+      h("div", { class: "s-from" }, ...L.from.map((l) => h("div", null, withBlanks(l)))),
+      h("div", { class: "s-date", text: `Date: ${L.date}` }),
+      h("div", null, "To,"), ...L.to.map((l) => h("div", null, withBlanks(l))),
+      h("div", { class: "s-subject" }, "Subject: ", withBlanks(L.subject)),
+      h("p", { text: "Sir / Madam," }),
+      ...L.body.map((b) => h("p", null, withBlanks(b))),
+      ...L.signoff.map((l) => h("div", null, withBlanks(l))),
+      L.enclosures.length ? h("div", { class: "s-encl" }, h("strong", { text: "Enclosures:" }), ...L.enclosures.map((e, i) => h("div", { text: `${i + 1}. ${e}` }))) : null);
+    warn.hidden = !letterHasBlanks(L);
+    return L;
+  }
+
+  const input = (key, label, opts = {}) => {
+    const id = `p-${key}`;
+    const el = opts.multiline
+      ? h("textarea", { id, autocomplete: opts.ac || "off", maxlength: 300, oninput: (e) => { profile[key] = e.target.value; draw(); } })
+      : h("input", { id, type: opts.type || "text", autocomplete: opts.ac || "off", maxlength: 120, value: profile[key] || "", oninput: (e) => { profile[key] = e.target.value; draw(); } });
+    if (opts.multiline) el.value = profile[key] || "";
+    return h("div", { class: "field" }, h("label", { for: id, text: label }), el);
+  };
+
+  const rememberBox = h("input", { type: "checkbox", id: "p-remember", checked: remember, onchange: (e) => { remember = e.target.checked; } });
+  const close = () => {
+    if (remember) store.setProfile({ name: profile.name || "", address: profile.address || "", phone: profile.phone || "", email: profile.email || "" });
+    else store.forgetProfile();
+    dlg.close();
+  };
+
+  dlg.replaceChildren(
+    h("div", { class: "d-head" }, h("h2", { id: "letter-title", text: LETTERS[letterId].title }), h("button", { class: "close-x", type: "button", "aria-label": "Close", text: "×", onclick: close })),
+    h("div", { class: "d-body" },
+      h("div", { class: "you" },
+        h("p", { text: "Your details go on the letter. They stay on this device and are never uploaded." }),
+        input("name", "Your full name", { ac: "name" }),
+        input("address", "Your postal address", { multiline: true, ac: "street-address" }),
+        input("phone", "Phone (optional)", { type: "tel", ac: "tel" }),
+        input("email", "Email (optional)", { type: "email", ac: "email" }),
+        h("div", { class: "field check" }, rememberBox, h("label", { for: "p-remember", text: "Remember my details on this device for the next letter" }))),
+      warn,
+      sheet,
+      h("div", { class: "btn-row" },
+        h("button", { class: "btn", type: "button", text: "Download PDF", onclick: () => {
+          const L = draw();
+          try {
+            download(`${letterId.replace(/_/g, "-")}-${today()}.pdf`, letterToPDF(L));
+            toast("Letter downloaded. Print it, sign it and keep a copy.");
+          } catch {
+            toast("The PDF tool didn't load. Use Copy text instead.");
+          }
+        } }),
+        h("button", { class: "btn secondary", type: "button", text: "Copy text", onclick: async () => {
+          const L = draw();
+          try { await navigator.clipboard.writeText(letterToText(L)); toast("Letter copied"); } catch { toast("Your browser blocked copying. Download the PDF instead."); }
+        } }))));
+  draw();
+  dlg.addEventListener("cancel", (e) => { e.preventDefault(); close(); }, { once: true });
+  dlg.showModal();
+}
+
+// ---------- Cases ----------
+function renderCases() {
+  setTitle("My cases");
+  mark("cases");
+  const cases = store.listLocal();
+  main.append(h("div", { class: "page" },
+    h("h1", { class: "page-title", text: "My cases" }),
+    cases.length
+      ? h("ul", { class: "case-list" }, cases.map((c) => {
+        const p = RULES.processes[c.type];
+        if (!p) return null;
+        let state = "";
+        try { state = evaluate(RULES, c.type, c.fields, today()).headline; } catch { /* incomplete record */ }
+        return h("li", null, h("a", { href: `#/case/${c.id}` },
+          h("span", { class: "c-name", text: `${p.name}${c.fields.authority ? `, ${c.fields.authority}` : ""}` }),
+          h("span", { class: "c-meta", text: `${state}. Started ${formatDate(c.fields[p.start.field])}.` })));
+      }))
+      : h("p", { class: "empty" }, "No saved cases on this device yet. ", h("a", { href: "#/", text: "Check an application" }), " and save it to see it here."),
+  ));
+}
+
+function renderPrivacy() {
+  setTitle("Privacy");
+  mark("privacy");
+  const remote = store.remoteEnabled();
+  main.append(h("div", { class: "page prose" },
+    h("h1", { text: "What we keep, and where" }),
+    h("p", { text: "Kab Tak? is built to need as little about you as possible. There's no account, no cookies and no tracking." }),
+    h("h2", { text: "Stays on your device, always" }),
+    h("ul", null,
+      h("li", { text: "Your name, address, phone and email for letters." }),
+      h("li", { text: "Application numbers, enrolment numbers and what you asked for in an RTI." }),
+      h("li", { text: "The letters themselves. PDFs are made inside your browser." })),
+    h("h2", { text: remote ? "Sent to our server when you save a case" : "Saved cases" }),
+    remote
+      ? h("ul", null,
+        h("li", { text: "The type of case, its dates, the office name and the status you chose." }),
+        h("li", { text: "A random case ID. Anyone with the private link can read these details, so share it only with people you trust." }),
+        h("li", { text: "Cases are deleted automatically 400 days after they were last saved. You can delete one sooner from its page." }))
+      : h("p", { text: "This copy of Kab Tak? isn't connected to a server, so saved cases stay in this browser." }),
+    h("h2", { text: "Forget everything on this device" }),
+    h("p", { text: "This removes your saved details and the list of cases from this browser." }),
+    h("button", { class: "btn secondary", type: "button", text: "Clear this device", onclick: () => {
+      for (const k of ["kt.profile", "kt.cases", "kt.private", "kt.tokens"]) { try { localStorage.removeItem(k); } catch { /* ignore */ } }
+      store.clearDraft();
+      toast("Cleared from this device");
+    } })));
+}
+
+function renderNotFound(msg) {
+  setTitle("Not found");
+  main.append(h("div", { class: "page" },
+    h("h1", { text: "We couldn't find that page" }),
+    h("p", { text: msg || "The link may be incomplete." }),
+    h("a", { class: "btn", href: "#/", text: "Check an application" })));
+}
+
+// ---------- Start ----------
+async function start() {
+  try {
+    const [r, l] = await Promise.all([fetch("data/rules.json"), fetch("data/letters.json")]);
+    if (!r.ok || !l.ok) throw new Error();
+    RULES = await r.json();
+    LETTERS = await l.json();
+  } catch {
+    main.replaceChildren(h("div", { class: "page" }, h("h1", { text: "Kab Tak? didn't load" }), h("p", { text: "Check your connection and refresh the page." })));
+    return;
+  }
+  window.addEventListener("hashchange", route);
+  route();
+}
+start();

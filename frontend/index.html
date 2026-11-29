@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kab Tak? – is your application overdue?</title>
+  <meta name="description" content="Find out if your RTI, disability certificate or scholarship is past its deadline, and get the letter that escalates it.">
+  <meta name="theme-color" content="#1C2740">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="css/app.css">
+  <script src="vendor/jspdf.umd.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="masthead">
+    <a class="wordmark" href="#/" aria-label="Kab Tak? home">Kab Tak?</a>
+    <nav aria-label="Main">
+      <a href="#/cases">My cases</a>
+      <a href="#/privacy">Privacy</a>
+    </nav>
+  </header>
+  <main id="main" tabindex="-1">
+    <noscript><p class="page">Kab Tak? needs JavaScript to calculate your deadline. Your data stays in your browser.</p></noscript>
+  </main>
+  <footer class="colophon">
+    <p>Kab Tak? gives guidance based on the published rules. It is not legal advice: check the deadline against the Act, or ask a legal aid clinic, before relying on it.</p>
+    <p>Built for Techfest 2026–27 Campus to Cloud. Free to use, open source.</p>
+  </footer>
+  <div class="toast" role="status" aria-live="polite" hidden></div>
+  <dialog class="letter-dialog" aria-labelledby="letter-title"></dialog>
+</body>
+</html>

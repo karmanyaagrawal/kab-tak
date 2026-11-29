@@ -1,0 +1,21 @@
+# Security headers for AWS Amplify Hosting. Keep in sync with dev/server.mjs.
+# If you deploy the API to a region other than Mumbai (ap-south-1), change the connect-src host below.
+customHeaders:
+  - pattern: '**/*'
+    headers:
+      - key: Content-Security-Policy
+        value: "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self' https://*.lambda-url.ap-south-1.on.aws; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+      - key: Strict-Transport-Security
+        value: max-age=31536000; includeSubDomains
+      - key: X-Content-Type-Options
+        value: nosniff
+      - key: Referrer-Policy
+        value: no-referrer
+      - key: Permissions-Policy
+        value: camera=(), microphone=(), geolocation=(), payment=()
+      - key: X-Frame-Options
+        value: DENY
+  - pattern: '/data/*'
+    headers:
+      - key: Cache-Control
+        value: no-cache

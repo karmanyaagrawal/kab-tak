@@ -1,0 +1,85 @@
+{
+  "rti_first_appeal": {
+    "title": "First appeal under the RTI Act",
+    "to": ["The First Appellate Authority", "{{authority}}"],
+    "subject": "First appeal under Section 19(1) of the Right to Information Act, 2005",
+    "body": [
+      "I filed an application under Section 6(1) of the RTI Act, 2005 with the Public Information Officer of {{authority}}. It was received on {{startDate}}{{applicationNoPhrase}}. I asked for the following information: {{subject}}.",
+      "{{groundsParagraph}}",
+      "I therefore request the First Appellate Authority to direct the Public Information Officer to provide the complete information within 15 days. As the time limit was not met, I request that it be given free of charge under Section 7(6).",
+      "A copy of my RTI application and proof of its receipt are enclosed."
+    ],
+    "grounds": {
+      "overdue": "The time limit under Section 7(1) ended on {{deadlineDate}}. I have received no reply, which is deemed a refusal under Section 7(2).",
+      "window_closed": "The time limit under Section 7(1) ended on {{deadlineDate}}. I have received no reply, which is deemed a refusal under Section 7(2). I could not file this appeal within 30 days because [state your reason], and request that the delay be condoned under the proviso to Section 19(1).",
+      "unsatisfactory": "I received a reply on {{replyDate}}, but it is incomplete or refuses the information without a valid reason under Sections 8 or 9."
+    },
+    "enclosures": ["Copy of RTI application", "Proof of receipt (acknowledgement or postal receipt)", "Copy of any reply received"]
+  },
+
+  "rti_second_appeal": {
+    "title": "Second appeal under the RTI Act",
+    "to": ["The Registrar", "State / Central Information Commission (choose the one for this office)"],
+    "subject": "Second appeal under Section 19(3) of the Right to Information Act, 2005",
+    "body": [
+      "I filed an RTI application with {{authority}} dated {{rtiDate}}, asking for: {{subject}}. I then filed a first appeal on {{startDate}}.",
+      "{{groundsParagraph}}",
+      "I request the Commission to direct the Public Information Officer to provide the complete information free of charge, and to consider a penalty under Section 20 for the delay.",
+      "Copies of my RTI application, first appeal and any replies are enclosed."
+    ],
+    "grounds": {
+      "overdue": "The First Appellate Authority had to decide the appeal by {{deadlineDate}} under Section 19(6). No decision has been received.",
+      "window_closed": "The First Appellate Authority had to decide the appeal by {{deadlineDate}} under Section 19(6). No decision has been received. I could not file this second appeal within 90 days because [state your reason], and request that the delay be condoned under the proviso to Section 19(3).",
+      "unsatisfactory": "The First Appellate Authority decided the appeal on {{decisionDate}}, but I have still not received the complete information."
+    },
+    "enclosures": ["Copy of RTI application and proof of receipt", "Copy of first appeal and proof of receipt", "Copies of any replies or orders"]
+  },
+
+  "udid_reminder": {
+    "title": "Reminder for a pending disability certificate",
+    "to": ["The Chief Medical Officer / Medical Authority", "{{authority}}"],
+    "subject": "Reminder: disability certificate pending beyond the prescribed time",
+    "body": [
+      "I applied for a disability certificate and UDID card on {{startDate}}{{enrolmentNoPhrase}}.",
+      "Under Rule 18 of the Rights of Persons with Disabilities Rules, 2017, the certificate should have been issued by {{deadlineDate}}. As of {{today}}, it is {{daysOverdue}} days past this date and I have not been called for assessment or issued a certificate.",
+      "I request you to schedule my assessment and issue the certificate without further delay, or tell me in writing the reason for the delay."
+    ],
+    "enclosures": ["Copy of UDID enrolment acknowledgement"]
+  },
+
+  "udid_grievance": {
+    "title": "Grievance about a delayed disability certificate",
+    "to": ["The State Commissioner for Persons with Disabilities", "[Your state]"],
+    "subject": "Grievance: disability certificate delayed beyond the prescribed time",
+    "body": [
+      "I applied to {{authority}} for a disability certificate and UDID card on {{startDate}}{{enrolmentNoPhrase}}.",
+      "Under Rule 18 of the Rights of Persons with Disabilities Rules, 2017, it should have been issued by {{deadlineDate}}. It is now {{daysOverdue}} days late. I sent a written reminder to the medical authority, but the certificate has still not been issued.",
+      "Without this certificate I cannot access the benefits I am entitled to under the Rights of Persons with Disabilities Act, 2016. I request the Commissioner to look into this delay and direct the medical authority to issue my certificate."
+    ],
+    "enclosures": ["Copy of UDID enrolment acknowledgement", "Copy of my reminder letter and proof of receipt"]
+  },
+
+  "scholarship_nodal": {
+    "title": "Letter to the scholarship nodal officer",
+    "to": ["The Nodal Officer, Scholarships", "{{authority}}"],
+    "subject": "Request for status of pending scholarship payment",
+    "body": [
+      "I am a student at {{institute}}. My application for the {{schemeName}}{{applicationIdPhrase}} was verified by my institute on {{startDate}}.",
+      "As of {{today}}, {{daysSinceStart}} days later, I have not received the payment. The portal shows no clear reason.",
+      "I request you to tell me in writing at which level my application is pending (institute, district, state or PFMS), the reason, and the expected date of payment."
+    ],
+    "enclosures": ["Screenshot of application status on the portal", "Copy of verification acknowledgement"]
+  },
+
+  "rti_application": {
+    "title": "RTI application: status of my scholarship",
+    "to": ["The Public Information Officer", "{{authority}}"],
+    "subject": "Application under Section 6(1) of the Right to Information Act, 2005",
+    "body": [
+      "Please provide the following information about my application for the {{schemeName}}{{applicationIdPhrase}}, verified by {{institute}} on {{startDate}}:",
+      "1. The current status of my application and the level at which it is pending.\n2. The dates on which it moved between each level (institute, district, state, PFMS), as recorded.\n3. The name and designation of the officer currently holding it.\n4. The reason for the delay in payment, as recorded.\n5. The expected date of payment.",
+      "I am paying the application fee of Rs 10 by [postal order / court fee stamp / online]. (Fees differ in some states. Applicants below the poverty line are exempt with proof, under Section 7(5).)"
+    ],
+    "enclosures": ["Application fee", "Copy of BPL certificate, if claiming exemption"]
+  }
+}
