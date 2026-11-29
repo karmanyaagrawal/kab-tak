@@ -1,6 +1,6 @@
 # Deploying Kab Tak? to AWS (console only, about 45 minutes)
 
-Everything here is done by clicking in the AWS Console. No CLI needed. Use the **Asia Pacific (Mumbai) ap-south-1** region for every step: pick it in the top-right corner before you start.
+Everything here is done by clicking in the AWS Console. No CLI needed. Use the **Asia Pacific (Sydney) ap-southeast-2** region for every step. New accounts on the AWS Free plan are locked to one region (ours is Sydney); other regions need a paid plan, so don't upgrade.
 
 Order matters: **frontend first** (you get a live URL in 10 minutes, which is your safety net), then the backend.
 
@@ -25,7 +25,7 @@ At this point the app fully works in **browser-only mode**: cases save in the us
 2. Table name `kabtak-cases`, partition key `id` (String). No sort key.
 3. Table settings: **Customize** → Capacity mode **On-demand**. Create.
 4. Open the table → **Additional settings** → **Time to Live (TTL)** → Turn on → attribute name `expiresAt`. This deletes old cases automatically.
-5. Copy the table **ARN** from the Overview tab (it looks like `arn:aws:dynamodb:ap-south-1:123456789012:table/kabtak-cases`).
+5. Copy the table **ARN** from the Overview tab (it looks like `arn:aws:dynamodb:ap-southeast-2:123456789012:table/kabtak-cases`).
 
 ## 3. API: Lambda function with a Function URL (15 min)
 
@@ -55,10 +55,10 @@ At this point the app fully works in **browser-only mode**: cases save in the us
      - Allow methods: `GET, POST, PUT, DELETE`
      - Allow headers: `content-type, x-case-token`
      - Max age: `3600`
-   - Save. Copy the Function URL, e.g. `https://abc123.lambda-url.ap-south-1.on.aws/`.
+   - Save. Copy the Function URL, e.g. `https://abc123.lambda-url.ap-southeast-2.on.aws/`.
 7. Quick test in a terminal (optional):
    ```bash
-   curl -X POST https://abc123.lambda-url.ap-south-1.on.aws/case \
+   curl -X POST https://abc123.lambda-url.ap-southeast-2.on.aws/case \
      -H 'content-type: application/json' \
      -d '{"type":"udid","fields":{"authority":"Test","applicationDate":"2026-06-01","udidStatus":"none"}}'
    ```
@@ -83,7 +83,7 @@ At this point the app fully works in **browser-only mode**: cases save in the us
 | Symptom | Fix |
 | --- | --- |
 | "Can't reach the Kab Tak? server" | CORS origin doesn't match exactly. Check `https://`, no trailing slash, same branch URL. |
-| Browser console shows a CSP error for the API | Your Lambda is not in ap-south-1. Change the `connect-src` host in `customHttp.yml`. |
+| Browser console shows a CSP error for the API | Your Lambda is not in ap-southeast-2. Change the `connect-src` host in `customHttp.yml`. |
 | Save returns a 500 error | The table name env var or the IAM inline policy ARN is wrong. Check the CloudWatch log for `AccessDeniedException`. |
 | Amplify asks for a payment method | Deploy the `frontend/` folder to S3 static website hosting instead, or use Amplify's "Deploy without Git" (drag and drop a zip of the `frontend` folder). |
 
