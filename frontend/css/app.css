@@ -336,3 +336,7 @@ form.case-form { margin-top: 1.75rem; display: grid; gap: 1.35rem; }
 .problem-card h2 { margin: 0 0 0.4rem; font-size: 1.15rem; color: var(--violet); }
 .problem-card p { margin: 0 0 0.75rem; }
 .problem-actions { display: flex; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0 !important; }
+
+/* Fill-in-the-blanks box in the letter dialog */
+.blanks { margin: 0 0 1rem; padding: 0.9rem 1rem 0.2rem; border: 1px solid var(--rule); border-radius: 0.6rem; background: var(--white, #fff); }
+.blanks-title { margin: 0 0 0.5rem; font-weight: 600; }

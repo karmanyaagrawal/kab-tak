@@ -2,7 +2,7 @@
 // Strategy: network first (so rules and code are always fresh when online), cache as the fallback.
 // Only this site's own files are cached. API calls to the Lambda URL are never cached.
 
-const VERSION = "kt-2026-11-29-5";
+const VERSION = "kt-2026-11-29-6";
 const SHELL = [
   "./",
   "index.html",
@@ -18,6 +18,7 @@ const SHELL = [
   "data/rules.json",
   "data/letters.json",
   "data/guide.json",
+  "data/ui-i18n.json",
   "vendor/jspdf.umd.min.js",
   "fonts/ibm-plex-sans-latin-400-normal.woff2",
   "fonts/ibm-plex-sans-latin-500-normal.woff2",

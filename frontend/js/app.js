@@ -1,4 +1,4 @@
-import { LANGS, getLang, setLang, t } from "./i18n.js";
+import { LANGS, getLang, setLang, t, loadUITranslations, startAutoTranslate, translatePage } from "./i18n.js";
 import { h, toast, download } from "./dom.js";
 import {
   evaluate, validate, isVisible, formatDate, todayISO, parseDate, addDays, toISO,
@@ -126,7 +126,7 @@ function applyChrome() {
     bar.replaceChildren(...LANGS.map((l) => h("button", {
       type: "button", class: `lang-btn${l.code === lang ? " on" : ""}`, lang: l.code,
       "aria-pressed": l.code === lang ? "true" : "false", text: l.name,
-      onclick: () => { setLang(l.code); applyChrome(); route(); },
+      onclick: () => { setLang(l.code); applyChrome(); route(); translatePage(); },
     })));
   }
 }
@@ -457,8 +457,37 @@ function openLetter(type, values, ev, letterId) {
   const warn = h("p", { class: "blank-warning", text: "Fill in the highlighted parts in [brackets] before you send it." });
 
   const withBlanks = (text) => text.split(/(\[[^\]]*\])/).map((part) => (/^\[.*\]$/.test(part) ? h("span", { class: "blank", text: part }) : part));
+
+  // Blanks such as [Your state] or [state your reason] can be filled in here,
+  // so the PDF and copied text come out complete. Name and address blanks are
+  // filled from the details above instead.
+  const PROFILE_BLANKS = new Set(["[Your name]", "[Your address]", "[Your name and signature]"]);
+  const fills = {};
+  let place = {};
+  try { place = JSON.parse(localStorage.getItem("kt.place") || "{}") || {}; } catch { /* ignore */ }
+  const applyFills = (L) => {
+    const f = (t) => String(t).replace(/\[[^\]]*\]/g, (m) => (fills[m] && fills[m].trim() ? fills[m].trim() : m));
+    return { ...L, from: L.from.map(f), to: L.to.map(f), subject: f(L.subject), body: L.body.map(f), signoff: L.signoff.map(f), enclosures: L.enclosures.map(f) };
+  };
+  const raw0 = make(letterId);
+  const tokens = [...new Set([...raw0.from, ...raw0.to, raw0.subject, ...raw0.body, ...raw0.signoff, ...raw0.enclosures]
+    .flatMap((t) => String(t).match(/\[[^\]]*\]/g) || []))].filter((t) => !PROFILE_BLANKS.has(t));
+  if (tokens.includes("[Your state]") && place.state) fills["[Your state]"] = place.state;
+  const blanksBox = tokens.length ? h("div", { class: "blanks" },
+    h("p", { class: "blanks-title", text: "Fill in the blanks" }),
+    ...tokens.map((t, i) => {
+      const id = `b-${i}`;
+      const label = t.slice(1, -1).replace(/^_+$/, "Missing detail");
+      const long = /reason/i.test(t);
+      const el = long
+        ? h("textarea", { id, maxlength: 400, oninput: (e) => { fills[t] = e.target.value; draw(); } })
+        : h("input", { id, type: "text", maxlength: 120, value: fills[t] || "", oninput: (e) => { fills[t] = e.target.value; draw(); } });
+      if (long) el.value = fills[t] || "";
+      return h("div", { class: "field" }, h("label", { for: id, text: label.charAt(0).toUpperCase() + label.slice(1) }), el);
+    })) : "";
+
   function draw() {
-    const L = make(letterId);
+    const L = applyFills(make(letterId));
     sheet.replaceChildren(
       h("div", { class: "s-from" }, ...L.from.map((l) => h("div", null, withBlanks(l)))),
       h("div", { class: "s-date", text: `Date: ${L.date}` }),
@@ -498,6 +527,8 @@ function openLetter(type, values, ev, letterId) {
         input("phone", "Phone (optional)", { type: "tel", ac: "tel" }),
         input("email", "Email (optional)", { type: "email", ac: "email" }),
         h("div", { class: "field check" }, rememberBox, h("label", { for: "p-remember", text: "Remember my details on this device for the next letter" }))),
+      getLang() !== "en" ? h("p", { class: "where", text: "Letters are in English because offices accept English letters. Everything else on this page is in your language." }) : "",
+      blanksBox,
       warn,
       sheet,
       h("div", { class: "btn-row" },
@@ -726,8 +757,10 @@ async function start() {
     return;
   }
   window.addEventListener("hashchange", route);
+  await loadUITranslations();
   applyChrome();
   route();
+  startAutoTranslate();
   setupOffline();
 }
 

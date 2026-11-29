@@ -101,3 +101,118 @@ export function t(key) {
   const l = getLang();
   return T[l][key] !== undefined ? T[l][key] : T.en[key];
 }
+
+// ---------- Whole-site translation ----------
+// Every screen is built in English. When Hindi or Kannada is chosen, this
+// translates the visible text after each render, using data/ui-i18n.json.
+// Numbers and dates are lifted out first, so "Overdue by 223 days" matches
+// the entry "Overdue by {n} days". Letters (.sheet) stay in English, and
+// anything the user typed (form values) is never touched.
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const MONTH_NAMES = {
+  hi: ["जन॰", "फ़र॰", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अग॰", "सित॰", "अक्टू॰", "नव॰", "दिस॰"],
+  kn: ["ಜನ.", "ಫೆಬ್ರ.", "ಮಾರ್ಚ್", "ಏಪ್ರಿ.", "ಮೇ", "ಜೂನ್", "ಜುಲೈ", "ಆಗ.", "ಸೆಪ್ಟೆಂ.", "ಅಕ್ಟೋ.", "ನವೆಂ.", "ಡಿಸೆಂ."],
+};
+const DATE_RE = /\b(\d{1,2}) (Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec) (\d{4})\b/g;
+const NUM_RE = /\b\d+(?:\.\d+)?\b/g;
+const SKIP = ".sheet, [data-notranslate], .lang-bar, script, style, textarea, input, select option[value='']";
+let UI = null;
+let observer = null;
+
+function localDate(d, lang) {
+  return d.replace(DATE_RE, (_, day, mon, yr) => `${day} ${MONTH_NAMES[lang][MONTHS.indexOf(mon)]} ${yr}`);
+}
+
+function translateString(s, lang) {
+  const dict = UI && UI[lang];
+  if (!dict) return null;
+  const lead = s.match(/^\s*/)[0];
+  const trail = s.match(/\s*$/)[0];
+  const core = s.trim();
+  if (!core || !/[A-Za-z]/.test(core)) return null;
+  const dates = [];
+  const nums = [];
+  let tpl = core.replace(DATE_RE, (m) => { dates.push(m); return "{d}"; });
+  tpl = tpl.replace(NUM_RE, (m) => { nums.push(m); return "{n}"; });
+  let out = dict[tpl];
+  if (out === undefined) {
+    // "Disability certificate (UDID), District Hospital" → translate the known head only.
+    const i = core.indexOf(", ");
+    if (i > 0 && dict[core.slice(0, i)] !== undefined) return lead + dict[core.slice(0, i)] + core.slice(i) + trail;
+    return null;
+  }
+  out = out.replace(/\{d\}/g, () => localDate(dates.shift() || "", lang)).replace(/\{n\}/g, () => nums.shift() || "");
+  return lead + out + trail;
+}
+
+function translateNode(root, lang) {
+  if (!root) return;
+  if (root.nodeType === 3) {
+    const p = root.parentElement;
+    if (!p || p.closest(SKIP)) return;
+    // Remember the English source, so switching language (or back to English)
+    // works on text that isn't re-rendered, like the footer.
+    if (root.__ktOut === undefined || root.nodeValue !== root.__ktOut) root.__ktSrc = root.nodeValue;
+    const t = lang === "en" ? root.__ktSrc : translateString(root.__ktSrc, lang);
+    const next = t === null ? root.__ktSrc : t;
+    if (next !== root.nodeValue) root.nodeValue = next;
+    root.__ktOut = next;
+    return;
+  }
+  if (root.nodeType !== 1 || root.closest(SKIP)) return;
+  const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+  const nodes = [];
+  while (walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach((n) => translateNode(n, lang));
+  const els = [root, ...root.querySelectorAll("[placeholder], [aria-label], [title]")];
+  for (const el of els) {
+    if (el.closest(".sheet, [data-notranslate], .lang-bar")) continue;
+    for (const a of ["placeholder", "aria-label", "title"]) {
+      const v = el.getAttribute && el.getAttribute(a);
+      if (!v) continue;
+      el.__ktA = el.__ktA || {};
+      const rec = el.__ktA[a] || {};
+      if (rec.out === undefined || v !== rec.out) rec.src = v;
+      const t = lang === "en" ? rec.src : translateString(rec.src, lang);
+      rec.out = t === null ? rec.src : t;
+      el.__ktA[a] = rec;
+      if (rec.out !== v) el.setAttribute(a, rec.out);
+    }
+  }
+}
+
+function translateTitle(lang) {
+  if (lang === "en") return;
+  const parts = document.title.split(" – Kab Tak?");
+  if (parts.length === 2 && parts[0]) {
+    const t = translateString(parts[0], lang);
+    if (t) document.title = `${t} – Kab Tak?`;
+  }
+}
+
+export async function loadUITranslations() {
+  if (UI) return UI;
+  try { UI = await (await fetch("data/ui-i18n.json")).json(); } catch { UI = {}; }
+  return UI;
+}
+
+export function translatePage() {
+  const lang = getLang();
+  if (!UI) return;
+  if (observer) observer.disconnect();
+  translateNode(document.body, lang);
+  translateTitle(lang);
+  if (observer) observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+}
+
+export function startAutoTranslate() {
+  if (observer) return;
+  let queued = false;
+  observer = new MutationObserver(() => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; translatePage(); });
+  });
+  observer.observe(document.body, { childList: true, subtree: true, characterData: true });
+  translatePage();
+}
