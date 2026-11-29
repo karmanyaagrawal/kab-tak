@@ -87,9 +87,9 @@ function putLocal(rec, priv, token) {
   }
 }
 
-export async function saveNew(type, fields, priv, linkedFrom) {
+export async function saveNew(type, fields, priv, linkedFrom, { localOnly = false } = {}) {
   const now = new Date().toISOString();
-  if (remoteEnabled() && navigator.onLine !== false) {
+  if (!localOnly && remoteEnabled() && navigator.onLine !== false) {
     try {
       const r = await call("POST", "/case", { body: { type, fields, linkedFrom: linkedFrom || undefined } });
       putLocal({ id: r.id, type, fields, linkedFrom: linkedFrom || null, createdAt: now, updatedAt: now, remote: true }, priv, r.token);
@@ -101,7 +101,7 @@ export async function saveNew(type, fields, priv, linkedFrom) {
   }
   const id = newId();
   putLocal({ id, type, fields, linkedFrom: linkedFrom || null, createdAt: now, updatedAt: now, remote: false }, priv);
-  return { id, remote: false, offline: remoteEnabled() };
+  return { id, remote: false, offline: remoteEnabled() && !localOnly };
 }
 
 export async function update(id, type, fields, priv) {

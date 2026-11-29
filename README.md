@@ -12,7 +12,9 @@ It is a rules engine, not a chatbot: deadlines are law, so the answer must be ex
 
 Built for Techfest 2026–27 **Campus to Cloud** (AWS × IIT Bombay). Team: **Team Kab Tak** (Team ID **TM-5C0184F01AD**, Competition ID **AWS-EB82807EDC7A**).
 
-**Live:** https://main.d3hrc0cbkxujav.amplifyapp.com
+**Live:** https://main.d3hrc0cbkxujav.amplifyapp.com  ·  **Code:** https://github.com/karmanyaagrawal/kab-tak
+
+> Kab Tak? gives guidance based on published rules. It is not legal advice.
 
 ## What it covers
 
@@ -27,7 +29,10 @@ Also:
 - **Visual timeline** on every case, and a **My cases** dashboard sorted by what needs action first.
 - **Works offline and installs like an app** (service worker + web manifest). Deadlines and letters work with no internet; cases saved offline stay on the device.
 - **Share on WhatsApp**: send the private link to a family member or helper.
-- **Public impact page**: live, anonymous totals from DynamoDB (cases tracked, how many are past their deadline, average days late), next to sourced national figures.
+- **Public impact page**: live, anonymous totals from DynamoDB (cases tracked, how many are past their deadline, average days late), next to sourced national figures. Example cases ("Try a stuck scholarship") are saved in the browser only, so they never inflate these totals.
+- **English, हिन्दी and ಕನ್ನಡ**: a language bar on every page switches the menu, home page and the full "what to do next" guide. Forms and letters stay in English because offices accept English letters; the guide explains every step in the user's language.
+- **"What to do next" guide**: how to send a letter with proof, the next clock to start, free legal aid (NALSA 15100), CPGRAMS, when police or court fit, staying safe from agents, and what to do if the app itself has a problem.
+- **Find the office near you**: enter a PIN code and state, and the app opens Google Maps and web-search links for the offices that case needs (no office database is kept; the PIN stays on the device until a link is tapped).
 
 Linked cases: when a scholarship is stuck, the app suggests an RTI, and one tap starts tracking that RTI's own 30-day clock.
 
@@ -63,10 +68,12 @@ frontend/            the website Amplify serves
   js/engine.js       rules engine (pure functions, also used by tests)
   js/app.js          screens and routing
   js/store.js        saving: local + optional API
+  js/i18n.js         home page, menu and footer text in English, Hindi, Kannada
   js/pdf.js, ics.js, dom.js, config.js
   sw.js, manifest.webmanifest, icons/   offline + install
   data/rules.json    every deadline, field and action: the product as data
   data/letters.json  letter templates
+  data/guide.json    "what to do next" guide in en / hi / kn
   vendor/            jsPDF 2.5.2 (MIT)
   fonts/             IBM Plex Sans (SIL OFL)
 backend/lambda/index.mjs   the API
@@ -88,6 +95,14 @@ npm run dev -- --no-api   # browser-only mode
 ```
 
 Add `?today=2026-12-15` to the URL (before the `#`) to see how a case looks on a future date.
+
+## Screenshots
+
+| Result with legal deadline | My cases dashboard | Offices near a PIN code |
+| --- | --- | --- |
+| Open the live site → "Try a stuck scholarship" | `#/cases` | Any case → "Find the office near you" |
+
+(Screenshots are in the submission document in the team's Google Drive folder.)
 
 ## Deploy
 
@@ -124,7 +139,12 @@ Designed in from the start, not added at the end.
 - Anyone with a private link can read that case's dates and office name. That's the trade-off for no-login access; the link carries no personal data.
 - The Function URL is public with no per-IP rate limiting, because AWS WAF isn't free. Abuse would be limited by validation, the small payload size and account-level Lambda concurrency, and caught by the budget alert. Add WAF or API Gateway throttling if this grows.
 - Data on the device lives in `localStorage`, readable by anyone using the same browser profile.
+- The AWS Free plan never bills, but it ends 6 months after the account was opened or when the credits run out, whichever comes first; then the account closes. The demo runs well inside that window. To keep it running longer, move to a paid plan with a budget alert, or redeploy to another free host (the frontend works on its own in browser-only mode).
 - Legal rules can change and some are ambiguous (the UDID start point is flagged on screen). The app says it's guidance, not legal advice, and every rule cites its source so it can be checked.
+
+## Team
+
+Team Kab Tak, Ramaiah Institute of Technology, Bengaluru. Team ID TM-5C0184F01AD, Competition ID AWS-EB82807EDC7A.
 
 ## Licence
 

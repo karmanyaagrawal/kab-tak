@@ -52,7 +52,7 @@ async function route() {
   try {
     if (!view) renderHome();
     else if (view === "new" && RULES.processes[arg]) renderForm(arg);
-    else if (view === "sample" && SAMPLES[arg]) { store.setDraft({ type: arg, values: sample(arg) }); location.replace(`#/draft${location.search}`); return; }
+    else if (view === "sample" && SAMPLES[arg]) { store.setDraft({ type: arg, values: sample(arg), sample: true }); location.replace(`#/draft${location.search}`); return; }
     else if (view === "draft") renderDraft();
     else if (view === "case") await renderSaved(arg);
     else if (view === "edit") await renderEdit(arg);
@@ -400,6 +400,8 @@ function diffToDeadline(ev) {
 function keepBox(type, values, saved, linkedFrom, shareHeadline = "") {
   const p = RULES.processes[type];
   const remote = store.remoteEnabled();
+  const d0 = store.getDraft();
+  const exampleDraft = !saved && Boolean(d0 && d0.sample && d0.type === type);
   if (saved) {
     const url = `${location.origin}${location.pathname}#/case/${saved.id}`;
     const input = h("input", { type: "text", readonly: true, value: url, "aria-label": "Private link to this case" });
@@ -416,16 +418,18 @@ function keepBox(type, values, saved, linkedFrom, shareHeadline = "") {
       })) : null,
       h("p", { class: "where", text: saved.remote
         ? "Anyone with this link sees the dates and the office name. Your name and application numbers stay on this device."
-        : "This link works in this browser only, because no server is connected." }));
+        : (remote ? "This case is saved in this browser only (examples and cases saved offline stay on this device)." : "This link works in this browser only, because no server is connected.") }));
   }
   const btn = h("button", { class: "btn", type: "button", text: "Save and get a private link" });
   btn.addEventListener("click", async () => {
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      const { id, offline } = await store.saveNew(type, publicFields(p, values), privateOnly(p, values), linkedFrom);
+      const draftNow = store.getDraft();
+      const isSample = Boolean(draftNow && draftNow.sample && draftNow.type === type);
+      const { id, offline } = await store.saveNew(type, publicFields(p, values), privateOnly(p, values), linkedFrom, { localOnly: isSample });
       store.clearDraft();
-      toast(offline ? "You're offline, so this case is saved on this device only." : "Saved");
+      toast(isSample ? "Example saved on this device only, so it isn't counted in the Impact totals." : offline ? "You're offline, so this case is saved on this device only." : "Saved");
       location.hash = `#/case/${id}`;
     } catch (e) {
       toast(e.message);
@@ -435,9 +439,11 @@ function keepBox(type, values, saved, linkedFrom, shareHeadline = "") {
   });
   return h("section", { class: "keep", "aria-labelledby": "keep-h" },
     h("h2", { id: "keep-h", text: "Come back to this later" }),
-    h("p", { text: remote
-      ? "We'll keep the dates and the office name so you can open this case from any phone. Your name and application numbers stay on this device. Cases are deleted automatically after 400 days."
-      : "We'll keep this case in this browser so you can come back to it." }),
+    h("p", { text: exampleDraft
+      ? "This is an example, so saving keeps it in this browser only and it isn't counted in the Impact totals. Change the details to your own dates to get a link that works on any phone."
+      : remote
+        ? "We'll keep the dates and the office name so you can open this case from any phone. Your name and application numbers stay on this device. Cases are deleted automatically after 400 days."
+        : "We'll keep this case in this browser so you can come back to it." }),
     btn);
 }
 
@@ -461,7 +467,7 @@ function openLetter(type, values, ev, letterId) {
       h("p", { text: "Sir / Madam," }),
       ...L.body.map((b) => h("p", null, withBlanks(b))),
       ...L.signoff.map((l) => h("div", null, withBlanks(l))),
-      L.enclosures.length ? h("div", { class: "s-encl" }, h("strong", { text: "Enclosures:" }), ...L.enclosures.map((e, i) => h("div", { text: `${i + 1}. ${e}` }))) : null);
+      L.enclosures.length ? h("div", { class: "s-encl" }, h("strong", { text: "Enclosures:" }), ...L.enclosures.map((e, i) => h("div", { text: `${i + 1}. ${e}` }))) : "");
     warn.hidden = !letterHasBlanks(L);
     return L;
   }
@@ -690,7 +696,7 @@ async function renderGuide() {
     body.replaceChildren(
       h("h1", { class: "page-title", text: c.title }),
       h("p", { class: "lede-small", text: c.intro }),
-      c.note ? h("p", { class: "where", text: c.note }) : null,
+      c.note ? h("p", { class: "where", text: c.note }) : "",
       ...c.sections.map((sec) => h("section", { class: "guide-sec" }, h("h2", { text: sec.heading }), h("ul", null, sec.items.map((it) => h("li", { text: it }))))),
       h("div", { class: "helpline" },
         h("a", { class: "btn", href: "tel:15100", text: "Call 15100 (free legal aid)" }),
