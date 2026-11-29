@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { makeHandler, memoryDb, validateCase } from "../backend/lambda/index.mjs";
+import { makeHandler, memoryDb, validateCase, computeStats, resetStatsCache } from "../backend/lambda/index.mjs";
 
 const db = memoryDb();
 const handler = makeHandler(() => db);
@@ -56,4 +56,30 @@ test("rejects oversized and malformed bodies, odd paths and methods", async () =
   assert.equal((await call("GET", "/case/short")).statusCode, 404);
   assert.equal((await call("PATCH", "/case")).statusCode, 405);
   assert.equal((await call("GET", "/admin")).statusCode, 404);
+});
+
+test("stats: anonymous totals only, counts past-deadline cases", async () => {
+  resetStatsCache();
+  await call("POST", "/case", { type: "rti_reply", fields: { authority: "A", receivedDate: "2026-01-01", replyStatus: "none" } });
+  await call("POST", "/case", { type: "udid", fields: { authority: "B", applicationDate: "2026-01-01", udidStatus: "satisfied" } });
+  const r = await call("GET", "/stats");
+  assert.equal(r.statusCode, 200);
+  const s = JSON.parse(r.body);
+  assert.ok(s.total >= 2);
+  assert.ok(s.pastDeadline >= 1);
+  assert.ok(s.resolved >= 1);
+  assert.ok(!r.body.includes("authority"), "no case details in stats");
+  assert.equal((await call("POST", "/stats", {})).statusCode, 405);
+});
+
+test("stats: deadline maths", () => {
+  const now = Date.parse("2026-03-11T10:00:00Z");
+  const s = computeStats([
+    { type: "rti_reply", data: JSON.stringify({ receivedDate: "2026-01-01", replyStatus: "none" }) },
+    { type: "scholarship", data: JSON.stringify({ verifiedDate: "2026-03-01", payStatus: "none" }) },
+    { type: "udid", data: "not json" },
+  ], now);
+  assert.equal(s.total, 2);
+  assert.equal(s.pastDeadline, 1);
+  assert.equal(s.avgDaysPastDeadline, 39);
 });

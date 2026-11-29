@@ -19,3 +19,11 @@ customHeaders:
     headers:
       - key: Cache-Control
         value: no-cache
+  - pattern: '/sw.js'
+    headers:
+      - key: Cache-Control
+        value: no-cache
+  - pattern: '/js/*'
+    headers:
+      - key: Cache-Control
+        value: no-cache

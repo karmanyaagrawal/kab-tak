@@ -7,6 +7,10 @@
   <meta name="description" content="Find out if your RTI, disability certificate or scholarship is past its deadline, and get the letter that escalates it.">
   <meta name="theme-color" content="#1C2740">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Kab Tak?">
   <link rel="stylesheet" href="css/app.css">
   <script src="vendor/jspdf.umd.min.js" defer></script>
   <script type="module" src="js/app.js"></script>
@@ -17,9 +21,11 @@
     <a class="wordmark" href="#/" aria-label="Kab Tak? home">Kab Tak?</a>
     <nav aria-label="Main">
       <a href="#/cases">My cases</a>
+      <a href="#/impact">Impact</a>
       <a href="#/privacy">Privacy</a>
     </nav>
   </header>
+  <p class="offline-bar" role="status" hidden>You're offline. Deadlines and letters still work; new cases save on this device.</p>
   <main id="main" tabindex="-1">
     <noscript><p class="page">Kab Tak? needs JavaScript to calculate your deadline. Your data stays in your browser.</p></noscript>
   </main>

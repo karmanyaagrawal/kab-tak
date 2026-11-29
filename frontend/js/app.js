@@ -57,6 +57,7 @@ async function route() {
     else if (view === "edit") await renderEdit(arg);
     else if (view === "cases") renderCases();
     else if (view === "privacy") renderPrivacy();
+    else if (view === "impact") await renderImpact();
     else renderNotFound();
   } catch (e) {
     main.replaceChildren(h("div", { class: "page" }, h("h1", { text: "Something went wrong" }), h("p", { text: e.message || String(e) }), h("a", { href: "#/", text: "Go to the start" })));
@@ -103,6 +104,7 @@ function renderHome() {
       h("a", { href: "#/sample/rti_reply", text: "Try an unanswered RTI" }),
       h("a", { href: "#/sample/udid", text: "Try a delayed UDID card" }),
     ),
+    installBlock(),
   ));
 }
 
@@ -251,6 +253,8 @@ function renderStatus({ type, values, saved, linkedFrom, offline }) {
     h("h1", { id: "verdict-h", class: "stamp" }, ev.headline, h("span", { class: "stamp-date", text: `as of ${formatDate(t)}` })),
     ev.sub ? h("p", { class: "sub", text: ev.sub }) : null));
 
+  page.append(timelineBar(ev));
+
   if (offline) page.append(h("p", { class: "blank-warning", text: "Showing the copy saved on this device. We couldn't reach the server." }));
 
   // What to do next.
@@ -303,7 +307,7 @@ function renderStatus({ type, values, saved, linkedFrom, offline }) {
   if (ev.notes.length) page.append(h("div", { class: "notes" }, ev.notes.map((n) => h("p", { text: n }))));
 
   // Keep it.
-  page.append(keepBox(type, values, saved, linkedFrom));
+  page.append(keepBox(type, values, saved, linkedFrom, ev.headline));
 
   // Manage.
   const manage = h("div", { class: "manage" });
@@ -324,7 +328,49 @@ function renderStatus({ type, values, saved, linkedFrom, offline }) {
   main.append(page);
 }
 
-function keepBox(type, values, saved, linkedFrom) {
+// A horizontal bar from the start date to the last date that matters, with the deadline and today marked.
+// Positions are set through the CSSOM (el.style), which the Content Security Policy allows.
+function timelineBar(ev, { compact = false } = {}) {
+  const marks = ev.rows.filter((r) => r.key !== "response");
+  const start = ev.startDate;
+  const end = Math.max(...marks.map((r) => r.date));
+  const span = Math.max(end - start, 1);
+  const pct = (d) => Math.min(100, Math.max(0, ((d - start) / span) * 100));
+  const today = ev.rows.find((r) => r.key === "today");
+  const fill = h("span", { class: "tl-fill" });
+  fill.style.width = `${pct(today.date)}%`;
+  const track = h("span", { class: "tl-track" }, fill);
+  for (const r of marks) {
+    if (r.key === "start" || r.key === "today") continue;
+    const at = pct(r.date);
+    const edge = at > 85 ? " edge-r" : at < 15 ? " edge-l" : "";
+    const m = h("span", { class: `tl-mark tl-${r.key}${r.when === "past" ? " passed" : ""}${edge}` });
+    m.style.left = `${at}%`;
+    const label = r.key === "deadline" ? (ev.guideline ? "Check-in" : "Deadline") : r.key === "window" ? "Appeal closes" : "Escalate";
+    if (!compact) m.append(h("span", { class: "tl-label", text: label }));
+    track.append(m);
+  }
+  const dot = h("span", { class: "tl-today" });
+  dot.style.left = `${pct(today.date)}%`;
+  track.append(dot);
+  const summary = `Timeline from ${formatDate(start)} to ${formatDate(end)}. Deadline ${formatDate(ev.deadlineDate)}. Today is ${formatDate(today.date)}.`;
+  const box = h("div", { class: `timeline${compact ? " compact" : ""}`, role: "img", "aria-label": summary }, track);
+  if (!compact) box.append(h("div", { class: "tl-ends", "aria-hidden": "true" }, h("span", { text: formatDate(start) }), h("span", { text: formatDate(end) })));
+  return box;
+}
+
+// Lower number = more urgent. Cases that need a letter now come first, then the ones running out of time.
+function urgency(ev) {
+  const order = { unsatisfactory: 0, escalate: 1, overdue: 1, window_closed: 2, on_time: 3, resolved: 4 };
+  const tie = ev.state === "on_time" ? -ev.daysOverdue + diffToDeadline(ev) : -ev.daysOverdue;
+  return [order[ev.state] ?? 5, tie];
+}
+function diffToDeadline(ev) {
+  const t = ev.rows.find((r) => r.key === "today").date;
+  return Math.round((ev.deadlineDate - t) / 86400000);
+}
+
+function keepBox(type, values, saved, linkedFrom, shareHeadline = "") {
   const p = RULES.processes[type];
   const remote = store.remoteEnabled();
   if (saved) {
@@ -337,6 +383,10 @@ function keepBox(type, values, saved, linkedFrom) {
         class: "btn secondary", type: "button", text: "Copy",
         onclick: async () => { try { await navigator.clipboard.writeText(url); toast("Link copied"); } catch { input.select(); toast("Select the link and copy it"); } },
       })),
+      saved.remote ? h("div", { class: "btn-row share-row" }, h("a", {
+        class: "btn whatsapp", href: `https://wa.me/?text=${encodeURIComponent(`${p.name} on Kab Tak?: ${shareHeadline}. ${url}`)}`,
+        target: "_blank", rel: "noopener noreferrer", text: "Share on WhatsApp",
+      })) : null,
       h("p", { class: "where", text: saved.remote
         ? "Anyone with this link sees the dates and the office name. Your name and application numbers stay on this device."
         : "This link works in this browser only, because no server is connected." }));
@@ -346,9 +396,9 @@ function keepBox(type, values, saved, linkedFrom) {
     btn.disabled = true;
     btn.textContent = "Saving…";
     try {
-      const { id } = await store.saveNew(type, publicFields(p, values), privateOnly(p, values), linkedFrom);
+      const { id, offline } = await store.saveNew(type, publicFields(p, values), privateOnly(p, values), linkedFrom);
       store.clearDraft();
-      toast("Saved");
+      toast(offline ? "You're offline, so this case is saved on this device only." : "Saved");
       location.hash = `#/case/${id}`;
     } catch (e) {
       toast(e.message);
@@ -440,21 +490,36 @@ function openLetter(type, values, ev, letterId) {
 function renderCases() {
   setTitle("My cases");
   mark("cases");
-  const cases = store.listLocal();
-  main.append(h("div", { class: "page" },
-    h("h1", { class: "page-title", text: "My cases" }),
-    cases.length
-      ? h("ul", { class: "case-list" }, cases.map((c) => {
-        const p = RULES.processes[c.type];
-        if (!p) return null;
-        let state = "";
-        try { state = evaluate(RULES, c.type, c.fields, today()).headline; } catch { /* incomplete record */ }
-        return h("li", null, h("a", { href: `#/case/${c.id}` },
-          h("span", { class: "c-name", text: `${p.name}${c.fields.authority ? `, ${c.fields.authority}` : ""}` }),
-          h("span", { class: "c-meta", text: `${state}. Started ${formatDate(c.fields[p.start.field])}.` })));
-      }))
-      : h("p", { class: "empty" }, "No saved cases on this device yet. ", h("a", { href: "#/", text: "Check an application" }), " and save it to see it here."),
-  ));
+  const items = [];
+  for (const c of store.listLocal()) {
+    const p = RULES.processes[c.type];
+    if (!p) continue;
+    const values = { ...c.fields, ...(store.getPrivate(c.id) || {}) };
+    try { items.push({ c, p, ev: evaluate(RULES, c.type, values, today()) }); } catch { /* incomplete record */ }
+  }
+  items.sort((a, b) => { const x = urgency(a.ev); const y = urgency(b.ev); return x[0] - y[0] || x[1] - y[1]; });
+  const need = items.filter((i) => ["unsatisfactory", "overdue", "escalate", "window_closed"].includes(i.ev.state)).length;
+  const waiting = items.filter((i) => i.ev.state === "on_time").length;
+  const done = items.filter((i) => i.ev.state === "resolved").length;
+
+  const page = h("div", { class: "page" }, h("h1", { class: "page-title", text: "My cases" }));
+  if (!items.length) {
+    page.append(h("p", { class: "empty" }, "No saved cases on this device yet. ", h("a", { href: "#/", text: "Check an application" }), " and save it to see it here."));
+    main.append(page);
+    return;
+  }
+  page.append(h("dl", { class: "tally" },
+    h("div", { class: need ? "t-need" : "" }, h("dt", { text: "Need action" }), h("dd", { text: String(need) })),
+    h("div", null, h("dt", { text: "Waiting" }), h("dd", { text: String(waiting) })),
+    h("div", { class: done ? "t-done" : "" }, h("dt", { text: "Resolved" }), h("dd", { text: String(done) }))));
+  page.append(h("p", { class: "where", text: "Most urgent first. Cases saved on this device only." }));
+  page.append(h("ul", { class: "case-list" }, items.map(({ c, p, ev }) => h("li", { class: `tone-${ev.tone}` },
+    h("a", { href: `#/case/${c.id}` },
+      h("span", { class: "c-state", text: ev.headline }),
+      h("span", { class: "c-name", text: `${p.name}${c.fields.authority ? `, ${c.fields.authority}` : ""}` }),
+      timelineBar(ev, { compact: true }),
+      h("span", { class: "c-meta", text: ev.sub || `Started ${formatDate(ev.startDate)}` }))))));
+  main.append(page);
 }
 
 function renderPrivacy() {
@@ -485,6 +550,57 @@ function renderPrivacy() {
     } })));
 }
 
+// ---------- Impact ----------
+const BIG_PICTURE = [
+  { n: "3.85 lakh", text: "RTI appeals and complaints pending across 28 information commissions (30 June 2026).", src: "Satark Nagrik Sangathan, via ThePrint", url: "https://theprint.in/india/rti-at-21-3-85-lakh-cases-pending-procedural-hurdles-flagged-in-returned-appeals/3070554/" },
+  { n: "253 days", text: "Average wait for a disability certificate (UDID card) in Madhya Pradesh.", src: "Rajya Sabha data, via Free Press Journal", url: "https://www.freepressjournal.in/bhopal/persons-with-disabilities-bound-to-wait-for-253-days-for-udid-cards-in-mp-over-12k-applications-exceed-6-months" },
+  { n: "9 lakh+", text: "Students in Gujarat alone waiting for pre-matric and post-matric scholarship payments (August 2026).", src: "Careers360", url: "https://news.careers360.com/congress-flags-6-month-delay-in-central-scholarships-for-over-9-lakh-gujarat-students-writes-cm" },
+];
+
+async function renderImpact() {
+  setTitle("Impact");
+  mark("impact");
+  const page = h("div", { class: "page" },
+    h("h1", { class: "page-title", text: "Kab Tak? so far" }),
+    h("p", { class: "lede-small", text: "Live, anonymous totals from every case saved with a private link. No names, offices or dates are shown." }));
+  const live = h("div", { class: "impact-live" }, h("p", { class: "loading", text: "Counting cases…" }));
+  page.append(live);
+  page.append(h("h2", { class: "section-title", text: "Why this matters" }));
+  page.append(h("ul", { class: "big-picture" }, BIG_PICTURE.map((b) => h("li", null,
+    h("span", { class: "bp-n", text: b.n }),
+    h("span", { class: "bp-text", text: b.text }),
+    h("a", { class: "bp-src", href: b.url, target: "_blank", rel: "noopener noreferrer", text: `Source: ${b.src}` })))));
+  main.append(page);
+
+  const s = await store.getStats();
+  if (!s) {
+    live.replaceChildren(h("p", { class: "where", text: store.remoteEnabled() ? "Live totals couldn't load right now. Check your connection." : "Live totals appear once the Kab Tak? server is connected." }));
+    return;
+  }
+  if (!s.total) {
+    live.replaceChildren(h("p", { class: "empty" }, "No cases saved yet. ", h("a", { href: "#/", text: "Check an application" }), " and save it to be the first."));
+    return;
+  }
+  const stat = (n, label, cls = "") => h("div", { class: cls }, h("dt", { text: label }), h("dd", { text: String(n) }));
+  const max = Math.max(...Object.values(s.byType).map((t) => t.total), 1);
+  live.replaceChildren(
+    h("dl", { class: "tally four" },
+      stat(s.total, "Cases tracked"),
+      stat(s.pastDeadline, "Past their deadline", s.pastDeadline ? "t-need" : ""),
+      stat(s.avgDaysPastDeadline, "Average days late"),
+      stat(s.resolved, "Resolved", s.resolved ? "t-done" : "")),
+    h("ul", { class: "by-type" }, Object.entries(s.byType).sort((a, b) => b[1].total - a[1].total).map(([type, t]) => {
+      const bar = h("span", { class: "bt-bar" }, h("span", { class: "bt-all" }), h("span", { class: "bt-late" }));
+      bar.children[0].style.width = `${(t.total / max) * 100}%`;
+      bar.children[1].style.width = `${(t.pastDeadline / max) * 100}%`;
+      return h("li", null,
+        h("span", { class: "bt-name", text: (RULES.processes[type] || {}).name || type }),
+        bar,
+        h("span", { class: "bt-num", text: `${t.pastDeadline} of ${t.total} late` }));
+    })),
+    h("p", { class: "where", text: `Updated ${new Date(s.updatedAt).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })}. Deadlines here ignore special cases (like the 48-hour RTI rule), so they're approximate.` }));
+}
+
 function renderNotFound(msg) {
   setTitle("Not found");
   main.append(h("div", { class: "page" },
@@ -506,5 +622,40 @@ async function start() {
   }
   window.addEventListener("hashchange", route);
   route();
+  setupOffline();
+}
+
+// ---------- Offline + install ----------
+let installEvent = null;
+function setupOffline() {
+  const bar = document.querySelector(".offline-bar");
+  const sync = () => { bar.hidden = navigator.onLine !== false; };
+  window.addEventListener("online", sync);
+  window.addEventListener("offline", sync);
+  sync();
+  if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost")) {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* app still works without it */ });
+  }
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    installEvent = e;
+    const slot = document.querySelector(".install-slot");
+    if (slot) slot.hidden = false;
+  });
+}
+
+function installBlock() {
+  const btn = h("button", { class: "btn secondary", type: "button", text: "Install Kab Tak? on this phone" });
+  btn.addEventListener("click", async () => {
+    if (!installEvent) return;
+    installEvent.prompt();
+    await installEvent.userChoice;
+    installEvent = null;
+    btn.closest(".install-slot").hidden = true;
+  });
+  return h("section", { class: "install-slot", hidden: !installEvent },
+    h("h2", { class: "section-title", text: "Use it like an app" }),
+    h("p", { class: "where", text: "Install it to your home screen. Deadlines and letters work even with no internet." }),
+    btn);
 }
 start();

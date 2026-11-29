@@ -42,12 +42,12 @@ At this point the app fully works in **browser-only mode**: cases save in the us
      "Version": "2012-10-17",
      "Statement": [{
        "Effect": "Allow",
-       "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem"],
+       "Action": ["dynamodb:GetItem", "dynamodb:PutItem", "dynamodb:UpdateItem", "dynamodb:DeleteItem", "dynamodb:Scan"],
        "Resource": "PASTE-YOUR-TABLE-ARN-HERE"
      }]
    }
    ```
-   This lets the function touch only this one table, and only these four actions.
+   This lets the function touch only this one table, and only these five actions (Scan is for the anonymous totals on the Impact page).
 6. Back in Lambda: **Configuration → Function URL → Create function URL**.
    - Auth type **NONE** (the app has no logins; edit/delete are protected by the per-case token).
    - Tick **Configure cross-origin resource sharing (CORS)**:

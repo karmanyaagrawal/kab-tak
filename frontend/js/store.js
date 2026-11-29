@@ -41,7 +41,9 @@ async function call(method, path, { body, token } = {}) {
   try {
     res = await fetch(`${API_BASE}${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined });
   } catch {
-    throw new Error("Can't reach the Kab Tak? server. Check your connection and try again.");
+    const err = new Error("Can't reach the Kab Tak? server. Check your connection and try again.");
+    err.offline = true;
+    throw err;
   }
   if (res.status === 404) throw new Error("not_found");
   if (res.status === 429) throw new Error("Too many requests right now. Wait a minute and try again.");
@@ -64,6 +66,8 @@ export const setProfile = (p) => write("kt.profile", p);
 export const forgetProfile = () => { try { localStorage.removeItem("kt.profile"); } catch { /* ignore */ } };
 
 // ---------- Cases ----------
+export const getPrivate = (id) => read("kt.private", {})[id] || null;
+
 export function listLocal() {
   const all = read("kt.cases", {});
   return Object.values(all).sort((a, b) => (b.updatedAt || "").localeCompare(a.updatedAt || ""));
@@ -85,14 +89,19 @@ function putLocal(rec, priv, token) {
 
 export async function saveNew(type, fields, priv, linkedFrom) {
   const now = new Date().toISOString();
-  if (remoteEnabled()) {
-    const r = await call("POST", "/case", { body: { type, fields, linkedFrom: linkedFrom || undefined } });
-    putLocal({ id: r.id, type, fields, linkedFrom: linkedFrom || null, createdAt: now, updatedAt: now, remote: true }, priv, r.token);
-    return { id: r.id, remote: true };
+  if (remoteEnabled() && navigator.onLine !== false) {
+    try {
+      const r = await call("POST", "/case", { body: { type, fields, linkedFrom: linkedFrom || undefined } });
+      putLocal({ id: r.id, type, fields, linkedFrom: linkedFrom || null, createdAt: now, updatedAt: now, remote: true }, priv, r.token);
+      return { id: r.id, remote: true };
+    } catch (e) {
+      if (!e.offline) throw e;
+      // No connection: fall through and keep the case on this device.
+    }
   }
   const id = newId();
   putLocal({ id, type, fields, linkedFrom: linkedFrom || null, createdAt: now, updatedAt: now, remote: false }, priv);
-  return { id, remote: false };
+  return { id, remote: false, offline: remoteEnabled() };
 }
 
 export async function update(id, type, fields, priv) {
@@ -136,4 +145,10 @@ export async function remove(id) {
   write("kt.cases", all);
   const p = read("kt.private", {}); delete p[id]; write("kt.private", p);
   const t = read("kt.tokens", {}); delete t[id]; write("kt.tokens", t);
+}
+
+// Anonymous public totals. Returns null when there's no server or it can't be reached.
+export async function getStats() {
+  if (!remoteEnabled()) return null;
+  try { return await call("GET", "/stats"); } catch { return null; }
 }

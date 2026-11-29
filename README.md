@@ -21,6 +21,12 @@ Built for Techfest 2026–27 **Campus to Cloud** (AWS × IIT Bombay).
 | UDID disability certificate | 3 months | RPwD Rules 2017, Rule 18(2), as amended 2024 | Reminder, then grievance to the State Commissioner |
 | Scholarship payment | No legal deadline; 60-day check-in (our guideline, labelled as such) | — | Nodal officer letter, then an RTI asking for file status |
 
+Also:
+- **Visual timeline** on every case, and a **My cases** dashboard sorted by what needs action first.
+- **Works offline and installs like an app** (service worker + web manifest). Deadlines and letters work with no internet; cases saved offline stay on the device.
+- **Share on WhatsApp**: send the private link to a family member or helper.
+- **Public impact page**: live, anonymous totals from DynamoDB (cases tracked, how many are past their deadline, average days late), next to sourced national figures.
+
 Linked cases: when a scholarship is stuck, the app suggests an RTI, and one tap starts tracking that RTI's own 30-day clock.
 
 ## Architecture
@@ -34,13 +40,13 @@ Linked cases: when a scholarship is stuck, the app suggests an RTI, and one tap 
  │        │  HTTPS (only case type, dates, office name, status)
  ▼        ▼
  AWS Amplify Hosting ──── AWS Lambda (Function URL) ──── Amazon DynamoDB
- static site + headers     POST/GET/PUT/DELETE /case      kabtak-cases, TTL 400 days
+ static site + headers     /case (CRUD), GET /stats       kabtak-cases, TTL 400 days
 ```
 
 | Service | Role | Why |
 | --- | --- | --- |
 | AWS Amplify Hosting | Serves the static site over HTTPS, redeploys on every push, sets security headers | Live URL in minutes, no servers |
-| AWS Lambda + Function URL | The whole API, one ~200-line function | No API Gateway or server to manage; runs only when called |
+| AWS Lambda + Function URL | The whole API, one ~300-line function: case CRUD and anonymous stats (cached 5 min) | No API Gateway or server to manage; runs only when called |
 | Amazon DynamoDB (on-demand) | Stores saved cases | Serverless, single-item reads and writes, built-in auto-expiry |
 | CloudWatch + Budgets | Logs (route and status only) and a $1 alert | Proves the app stays at ₹0 |
 
@@ -56,6 +62,7 @@ frontend/            the website Amplify serves
   js/app.js          screens and routing
   js/store.js        saving: local + optional API
   js/pdf.js, ics.js, dom.js, config.js
+  sw.js, manifest.webmanifest, icons/   offline + install
   data/rules.json    every deadline, field and action: the product as data
   data/letters.json  letter templates
   vendor/            jsPDF 2.5.2 (MIT)
@@ -73,7 +80,7 @@ docs/DEPLOY.md       step-by-step AWS setup
 Needs Node.js 20 or later. No `npm install`: there are no dependencies to install.
 
 ```bash
-npm test          # 23 tests: legal edge cases, letters, API security
+npm test          # 25 tests: legal edge cases, letters, API security, stats
 npm run dev       # http://localhost:8080 with a local API
 npm run dev -- --no-api   # browser-only mode
 ```
@@ -107,7 +114,7 @@ Designed in from the start, not added at the end.
 - Strict server-side validation: allow-listed case types and fields, real calendar dates, enum values, length limits, no control characters or angle brackets, 4 KB body limit.
 - Case IDs are 72 random bits. Each case gets a 192-bit edit token, returned once and stored only as a SHA-256 hash, compared in constant time. Without the token, nobody can change or delete a case.
 - The token hash is never returned. Conditional writes prevent ID collisions and races.
-- The Lambda role can do 4 actions on 1 table, nothing else.
+- The Lambda role can do 5 actions on 1 table, nothing else. `/stats` returns only totals, reads only 3 attributes, and is cached for 5 minutes so it can't be used to run up database reads.
 - CORS is limited to the app's own origin. Logs record route and status only.
 - Errors are generic and never expose internals.
 

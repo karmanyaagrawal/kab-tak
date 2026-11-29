@@ -4,6 +4,7 @@
 //   GET    /case/{id}   read a case               -> 200 { id, type, fields, linkedFrom, createdAt, updatedAt }
 //   PUT    /case/{id}   update (needs token)      -> 200 { ok: true }
 //   DELETE /case/{id}   delete (needs token)      -> 204
+//   GET    /stats       anonymous totals only     -> 200 { total, active, pastDeadline, ... } (cached 5 min)
 //
 // Security notes
 // - Only an allow-listed set of non-personal fields per case type is accepted; anything else is rejected.
@@ -93,7 +94,8 @@ export function makeHandler(getDb) {
     const m = path.match(/^\/case(?:\/([^/]+))?$/);
     let res;
     try {
-      if (!m) res = json(404, { error: "Not found." });
+      if (path === "/stats") res = method === "GET" ? await stats(getDb()) : json(405, { error: "Method not allowed." });
+      else if (!m) res = json(404, { error: "Not found." });
       else {
         const id = m[1];
         if (id !== undefined && !ID_RE.test(id)) res = json(404, { error: "Not found." });
@@ -107,7 +109,7 @@ export function makeHandler(getDb) {
       console.error(JSON.stringify({ route: `${method} ${m ? "/case" : "?"}`, error: e.name }));
       res = json(500, { error: "Something went wrong on our side. Try again." });
     }
-    console.log(JSON.stringify({ route: `${method} ${m ? (m[1] ? "/case/{id}" : "/case") : "other"}`, status: res.statusCode }));
+    console.log(JSON.stringify({ route: `${method} ${path === "/stats" ? "/stats" : m ? (m[1] ? "/case/{id}" : "/case") : "other"}`, status: res.statusCode }));
     return res;
   };
 }
@@ -169,10 +171,59 @@ async function destroy(db, id, event) {
   return json(204);
 }
 
+// ---------- Public impact numbers ----------
+// Simplified copy of the main deadlines in frontend/data/rules.json (no modifiers), used only for anonymous totals.
+const DEADLINES = {
+  rti_reply: { start: "receivedDate", status: "replyStatus", days: 30 },
+  rti_first_appeal: { start: "filedDate", status: "decisionStatus", days: 30 },
+  udid: { start: "applicationDate", status: "udidStatus", months: 3 },
+  scholarship: { start: "verifiedDate", status: "payStatus", days: 60 },
+};
+const STATS_TTL_MS = 5 * 60 * 1000;
+let statsCache = null;
+
+export function computeStats(items, now = Date.now()) {
+  const dayMs = 86400000;
+  const today = Math.floor(now / dayMs) * dayMs;
+  const byType = {};
+  let total = 0, resolved = 0, past = 0, lateDays = 0;
+  for (const it of items) {
+    if (it.expiresAt && it.expiresAt * 1000 < now) continue;
+    const rule = DEADLINES[it.type];
+    if (!rule) continue;
+    let f;
+    try { f = JSON.parse(it.data); } catch { continue; }
+    const start = Date.parse(`${f[rule.start]}T00:00:00Z`);
+    if (Number.isNaN(start)) continue;
+    total++;
+    const t = (byType[it.type] ||= { total: 0, pastDeadline: 0, resolved: 0 });
+    t.total++;
+    if (f[rule.status] === "satisfied") { resolved++; t.resolved++; continue; }
+    let deadline;
+    if (rule.months) { const d = new Date(start); d.setUTCMonth(d.getUTCMonth() + rule.months); deadline = d.getTime(); }
+    else deadline = start + rule.days * dayMs;
+    if (today > deadline) { past++; t.pastDeadline++; lateDays += Math.round((today - deadline) / dayMs); }
+  }
+  return {
+    total, resolved, active: total - resolved, pastDeadline: past,
+    avgDaysPastDeadline: past ? Math.round(lateDays / past) : 0,
+    byType, updatedAt: new Date(now).toISOString(),
+  };
+}
+
+async function stats(db) {
+  if (statsCache && Date.now() - statsCache.at < STATS_TTL_MS) return json(200, statsCache.body);
+  const items = await db.scanAll();
+  const body = computeStats(items);
+  statsCache = { at: Date.now(), body };
+  return json(200, body);
+}
+export function resetStatsCache() { statsCache = null; }
+
 // ---------- DynamoDB store (AWS SDK v3 ships with the Node.js Lambda runtime) ----------
 let dynamo;
 async function dynamoDb() {
-  const { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, DeleteItemCommand } = await import("@aws-sdk/client-dynamodb");
+  const { DynamoDBClient, GetItemCommand, PutItemCommand, UpdateItemCommand, DeleteItemCommand, ScanCommand } = await import("@aws-sdk/client-dynamodb");
   const client = new DynamoDBClient({});
   const TableName = process.env.TABLE_NAME || "kabtak-cases";
   const S = (v) => ({ S: String(v) });
@@ -205,6 +256,18 @@ async function dynamoDb() {
         ExpressionAttributeValues: { ":d": S(u.data), ":u": S(u.updatedAt), ":e": { N: String(u.expiresAt) }, ":t": S(tokenHash) },
       }));
     },
+    async scanAll() {
+      // Reads only the three attributes the totals need. Capped at 10 pages to bound cost.
+      const out = [];
+      let ExclusiveStartKey;
+      for (let page = 0; page < 10; page++) {
+        const r = await client.send(new ScanCommand({ TableName, ProjectionExpression: "#t, #d, expiresAt", ExpressionAttributeNames: { "#t": "type", "#d": "data" }, ExclusiveStartKey }));
+        for (const it of r.Items || []) out.push({ type: it.type?.S, data: it.data?.S, expiresAt: it.expiresAt ? Number(it.expiresAt.N) : 0 });
+        ExclusiveStartKey = r.LastEvaluatedKey;
+        if (!ExclusiveStartKey) break;
+      }
+      return out;
+    },
     async remove(id, tokenHash) {
       await client.send(new DeleteItemCommand({ TableName, Key: { id: S(id) }, ConditionExpression: "tokenHash = :t", ExpressionAttributeValues: { ":t": S(tokenHash) } }));
     },
@@ -225,5 +288,6 @@ export function memoryDb() {
     async put(item) { if (m.has(item.id)) return false; m.set(item.id, { ...item }); return true; },
     async update(id, u) { m.set(id, { ...m.get(id), ...u }); },
     async remove(id) { m.delete(id); },
+    async scanAll() { return [...m.values()]; },
   };
 }
